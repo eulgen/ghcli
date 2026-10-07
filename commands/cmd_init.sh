@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# commands/cmd_init.sh - Initialisation de ghcli dans un projet
+# Responsabilité : Initialiser Git si nécessaire, créer le journal de suivi.
+# ==============================================================================
+
+GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+# shellcheck source=lib/tracker.sh
+source "${GHCLI_ROOT}/lib/tracker.sh"
+
+cmd_init() {
+    ui_title "Initialisation de ghcli dans le projet"
+
+    # Vérification de la présence d'un dépôt Git
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        ui_warn "Ce répertoire n'est pas encore un dépôt Git."
+        if ui_confirm "Souhaitez-vous exécuter 'git init' maintenant ?" "Y"; then
+            git init
+            ui_success "Dépôt Git initialisé avec succès."
+        else
+            ui_error "ghcli nécessite un dépôt Git valide pour fonctionner."
+            return 1
+        fi
+    fi
+
+    local root_dir
+    root_dir="$(tracker_get_root)"
+    ui_info "Racine du projet identifiée : ${root_dir}"
+
+    # Initialisation du fichier de suivi
+    tracker_init
+    tracker_update_status
+
+    local tracker_file
+    tracker_file="$(tracker_file_path)"
+
+    ui_success "Fichier de suivi créé à la racine : $(basename "$tracker_file")"
+    ui_info "Toutes les modifications en cours y seront consignées."
+    ui_info "Ce journal sera automatiquement réinitialisé à chaque commit réussi."
+
+    ui_divider
+    ui_success "Initialisation terminée ! Vous pouvez maintenant utiliser 'ghcli commit'."
+}
