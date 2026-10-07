@@ -1,42 +1,39 @@
 # ghcli - Assistant Intelligent Git & GitHub
 
-`ghcli` est un outil CLI modulaire en Bash conçu pour accélérer et fiabiliser vos opérations Git quotidiennes (commits conventionnels assistés par IA, push intelligent avec auto-upstream, et suivi de session).
+`ghcli` est un outil CLI complet et modulaire écrit en Bash pour accélérer, sécuriser et automatiser vos opérations Git et GitHub quotidiennes.
 
-## 🚀 Fonctionnalités principales
+## 🚀 Fonctionnalités disponibles
 
-* **Installation globale (`ghcli global`)** : Détection automatique de l'OS (Linux, macOS, Windows Git Bash) et ajout direct dans le `PATH`.
-* **Initialisation de projet (`ghcli init`)** : Création d'un journal de suivi local (`.ghcli_changes.log`) automatiquement ignoré par Git.
-* **Commit interactif & IA (`ghcli commit`)** :
-  * Sélection interactive des fichiers à indexer (par numéros ou tous `[a]`).
-  * Génération de 3 propositions de messages au format *Conventional Commits* via l'API OpenAI.
-  * **Résilience** : 5 tentatives en cas d'erreur de l'API, avec basculement automatique sur un moteur local d'analyse sémantique.
-  * Saisie manuelle personnalisée si souhaité.
-  * Vidage et réinitialisation automatique du journal de modifications suite au commit.
-* **Push intelligent (`ghcli push`)** :
-  * Détection automatique de l'amont : configure `git push -u origin <branche>` si l'upstream n'existe pas.
-  * Protection contre les pushs accidentels sur les branches protégées (`main`, `master`, `production`).
-  * Avertissement si le serveur distant a des commits d'avance.
-* **Configuration interactive (`ghcli config`)** :
-  * `ghcli config ai` : Met à jour la clé API ou le modèle IA (`gpt-4o-mini`, `gpt-4o`, etc.).
-  * `ghcli config show` : Visualise la configuration active.
-  * `ghcli config unset-ai` : Supprime la clé et force le moteur de templates local.
+* **`ghcli global`** : Installation automatique multi-OS (Linux, macOS, Windows Git Bash) dans le `PATH`.
+* **`ghcli init`** : Initialisation du dépôt et du journal de session racine (`.ghcli_changes.log`).
+* **`ghcli status`** : Tableau de bord visuel (branche, synchro remote ahead/behind, dernier commit, état de l'arbre).
+* **`ghcli commit`** : Sélection interactive des fichiers, 3 suggestions de commit via OpenAI (avec 5 retries et basculement automatique sur le moteur local Conventional Commits), et réinitialisation automatique du journal de suivi.
+* **`ghcli push`** : Détection automatique et liaison d'upstream (`-u`), protection des branches sensibles (`main`/`master`).
+* **`ghcli sync`** *(ou `pull`)* : Smart pull avec sauvegarde temporaire (`stash`), pull avec rebase, puis restauration.
+* **`ghcli undo`** : Annulation sécurisée du dernier commit sans perdre aucune ligne de travail (`reset --soft`).
+* **`ghcli branch`** : Sélecteur et création interactive de branches locales.
+* **`ghcli pr`** : Génération du lien de comparaison Pull Request GitHub ou création directe via GitHub CLI (`gh`).
+* **`ghcli clean`** : Nettoyage et suppression automatique des branches locales déjà fusionnées.
+* **`ghcli config`** : Configuration interactive de la clé OpenAI et du modèle (`ghcli config ai`).
 
 ## 📦 Installation rapide
 
 ```bash
-# Rendre exécutable et installer globalement
 ./install.sh
 ```
 
-## 🛠️ Utilisation quotidienne
+## 🛠️ Utilisation quotidienne typique
 
 ```bash
-# 1. Dans votre projet Git
-ghcli init
+# 1. Vérifier l'état global du dépôt
+ghcli status
 
-# 2. Après vos modifications de code
+# 2. Enregistrer vos modifications avec suggestions IA
 ghcli commit
 
-# 3. Pour publier sur le serveur distant
+# 3. Synchroniser la branche avec le serveur distant
+ghcli sync
+
+# 4. Publier vos commits (avec auto-upstream)
 ghcli push
 ```

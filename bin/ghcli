@@ -6,9 +6,8 @@
 
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 
-# Résolution robuste du chemin racine du projet (suit les liens symboliques)
 SOURCE="${BASH_SOURCE[0]}"
 while [[ -h "$SOURCE" ]]; do
     DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
@@ -19,7 +18,6 @@ GHCLI_ROOT="$(cd -P "$(dirname "$SOURCE")/.." >/dev/null 2>&1 && pwd)"
 
 export GHCLI_ROOT
 
-# Chargement des modules essentiels
 # shellcheck source=lib/ui.sh
 source "${GHCLI_ROOT}/lib/ui.sh"
 # shellcheck source=lib/config.sh
@@ -31,20 +29,20 @@ show_help() {
     echo -e "${COLOR_BOLD}UTILISATION :${COLOR_RESET}"
     echo "  ghcli <commande> [options]"
     echo ""
-    echo -e "${COLOR_BOLD}COMMANDES DISPONIBLES :${COLOR_RESET}"
-    echo -e "  ${COLOR_CYAN}global${COLOR_RESET}     Installe la commande globalement dans le PATH de l'OS"
+    echo -e "${COLOR_BOLD}COMMANDES PRINCIPALES :${COLOR_RESET}"
+    echo -e "  ${COLOR_CYAN}global${COLOR_RESET}     Installe la commande dans le PATH global (Linux, macOS, Windows)"
     echo -e "  ${COLOR_CYAN}init${COLOR_RESET}       Initialise ghcli dans le projet et active le suivi"
     echo -e "  ${COLOR_CYAN}commit${COLOR_RESET}     Sélectionne les fichiers et génère un commit (IA / fallback)"
-    echo -e "  ${COLOR_CYAN}push${COLOR_RESET}       Pousse les commits avec détection automatique de l'upstream"
-    echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère la configuration (clé API OpenAI, options)"
+    echo -e "  ${COLOR_CYAN}push${COLOR_RESET}       Pousse vers le remote avec auto-upstream et sécurité"
+    echo -e "  ${COLOR_CYAN}status${COLOR_RESET}     Affiche le tableau de bord visuel et complet du dépôt"
+    echo -e "  ${COLOR_CYAN}sync${COLOR_RESET}       Smart pull avec auto-stash et rebase (alias: pull)"
+    echo -e "  ${COLOR_CYAN}undo${COLOR_RESET}       Annule le dernier commit sans perdre les modifications"
+    echo -e "  ${COLOR_CYAN}branch${COLOR_RESET}     Gestionnaire et sélecteur interactif de branches"
+    echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Génère ou ouvre la Pull Request GitHub dans le navigateur"
+    echo -e "  ${COLOR_CYAN}clean${COLOR_RESET}      Nettoie les branches locales déjà fusionnées"
+    echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère la configuration (clé API OpenAI, modèle)"
     echo -e "  ${COLOR_CYAN}version${COLOR_RESET}    Affiche la version actuelle"
     echo -e "  ${COLOR_CYAN}help${COLOR_RESET}       Affiche ce message d'aide"
-    echo ""
-    echo -e "${COLOR_BOLD}EXEMPLES :${COLOR_RESET}"
-    echo "  ghcli init"
-    echo "  ghcli commit"
-    echo "  ghcli push"
-    echo "  ghcli config ai"
 }
 
 cmd="${1:-}"
@@ -73,6 +71,42 @@ case "$cmd" in
         source "${GHCLI_ROOT}/commands/cmd_push.sh"
         shift || true
         cmd_push "$@"
+        ;;
+    status)
+        # shellcheck source=commands/cmd_status.sh
+        source "${GHCLI_ROOT}/commands/cmd_status.sh"
+        shift || true
+        cmd_status "$@"
+        ;;
+    sync|pull)
+        # shellcheck source=commands/cmd_sync.sh
+        source "${GHCLI_ROOT}/commands/cmd_sync.sh"
+        shift || true
+        cmd_sync "$@"
+        ;;
+    undo)
+        # shellcheck source=commands/cmd_undo.sh
+        source "${GHCLI_ROOT}/commands/cmd_undo.sh"
+        shift || true
+        cmd_undo "$@"
+        ;;
+    branch)
+        # shellcheck source=commands/cmd_branch.sh
+        source "${GHCLI_ROOT}/commands/cmd_branch.sh"
+        shift || true
+        cmd_branch "$@"
+        ;;
+    pr)
+        # shellcheck source=commands/cmd_pr.sh
+        source "${GHCLI_ROOT}/commands/cmd_pr.sh"
+        shift || true
+        cmd_pr "$@"
+        ;;
+    clean)
+        # shellcheck source=commands/cmd_clean.sh
+        source "${GHCLI_ROOT}/commands/cmd_clean.sh"
+        shift || true
+        cmd_clean "$@"
         ;;
     config)
         # shellcheck source=commands/cmd_config.sh
