@@ -23,28 +23,6 @@ source "${GHCLI_ROOT}/lib/ui.sh"
 # shellcheck source=lib/config.sh
 source "${GHCLI_ROOT}/lib/config.sh"
 
-show_help() {
-    ui_banner
-    echo ""
-    echo -e "${COLOR_BOLD}UTILISATION :${COLOR_RESET}"
-    echo "  ghcli <commande> [options]"
-    echo ""
-    echo -e "${COLOR_BOLD}COMMANDES PRINCIPALES :${COLOR_RESET}"
-    echo -e "  ${COLOR_CYAN}global${COLOR_RESET}     Installe la commande dans le PATH global (Linux, macOS, Windows)"
-    echo -e "  ${COLOR_CYAN}init${COLOR_RESET}       Initialise ghcli dans le projet et active le suivi"
-    echo -e "  ${COLOR_CYAN}commit${COLOR_RESET}     Sélectionne les fichiers et génère un commit (IA / fallback)"
-    echo -e "  ${COLOR_CYAN}push${COLOR_RESET}       Pousse vers le remote avec auto-upstream et sécurité"
-    echo -e "  ${COLOR_CYAN}status${COLOR_RESET}     Affiche le tableau de bord visuel et complet du dépôt"
-    echo -e "  ${COLOR_CYAN}sync${COLOR_RESET}       Smart pull avec auto-stash et rebase (alias: pull)"
-    echo -e "  ${COLOR_CYAN}undo${COLOR_RESET}       Annule le dernier commit sans perdre les modifications"
-    echo -e "  ${COLOR_CYAN}branch${COLOR_RESET}     Gestionnaire et sélecteur interactif de branches"
-    echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Génère ou ouvre la Pull Request GitHub dans le navigateur"
-    echo -e "  ${COLOR_CYAN}clean${COLOR_RESET}      Nettoie les branches locales déjà fusionnées"
-    echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère la configuration (clé API OpenAI, modèle)"
-    echo -e "  ${COLOR_CYAN}version${COLOR_RESET}    Affiche la version actuelle"
-    echo -e "  ${COLOR_CYAN}help${COLOR_RESET}       Affiche ce message d'aide"
-}
-
 cmd="${1:-}"
 
 case "$cmd" in
@@ -118,7 +96,10 @@ case "$cmd" in
         echo "ghcli version ${VERSION}"
         ;;
     -h|--help|help|"")
-        show_help
+        # shellcheck source=commands/cmd_help.sh
+        source "${GHCLI_ROOT}/commands/cmd_help.sh"
+        shift || true
+        cmd_help "$@"
         ;;
     *)
         ui_error "Commande inconnue : '$cmd'"
