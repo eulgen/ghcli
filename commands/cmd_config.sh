@@ -7,6 +7,7 @@
 GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
 # shellcheck source=lib/config.sh
 source "${GHCLI_ROOT}/lib/config.sh"
+
 # shellcheck source=lib/ai_client.sh
 source "${GHCLI_ROOT}/lib/ai_client.sh"
 
