@@ -14,6 +14,7 @@
 * **`ghcli branch`** : Sélecteur et création interactive de branches Git.
 * **`ghcli pr`** : Lien de Pull Request GitHub ou création directe via GitHub CLI (`gh`).
 * **`ghcli clean`** : Suppression automatique des branches locales déjà fusionnées.
+* **`ghcli watch`** : Surveillance continue en arrière-plan des modifications avec mise à jour en direct de `.ghcli_changes.log`.
 * **`ghcli config`** : Gestion des réglages IA (clé API OpenAI, modèle `gpt-4o-mini`, etc.).
 * **`ghcli help [cmd]`** : Aide détaillée avec description des rôles et exemples concrets.
 

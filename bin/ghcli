@@ -86,6 +86,12 @@ case "$cmd" in
         shift || true
         cmd_clean "$@"
         ;;
+    watch)
+        # shellcheck source=commands/cmd_watch.sh
+        source "${GHCLI_ROOT}/commands/cmd_watch.sh"
+        shift || true
+        cmd_watch "$@"
+        ;;
     config)
         # shellcheck source=commands/cmd_config.sh
         source "${GHCLI_ROOT}/commands/cmd_config.sh"

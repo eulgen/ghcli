@@ -9,6 +9,8 @@ GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null
 source "${GHCLI_ROOT}/lib/git_utils.sh"
 # shellcheck source=lib/tracker.sh
 source "${GHCLI_ROOT}/lib/tracker.sh"
+# shellcheck source=lib/watcher.sh
+source "${GHCLI_ROOT}/lib/watcher.sh"
 
 cmd_status() {
     ui_title "Tableau de bord Git (Status)"
@@ -62,6 +64,14 @@ cmd_status() {
         local log_lines
         log_lines="$(wc -l < "$tracker_file" | tr -d ' ')"
         echo -e "  • Journal de suivi ghcli           : ${COLOR_CYAN}$(basename "$tracker_file")${COLOR_RESET} (${log_lines} lignes)"
+    fi
+
+    if watcher_is_running; then
+        local w_pid
+        w_pid="$(watcher_get_pid)"
+        echo -e "  • Surveillance continue (watcher)  : ${COLOR_GREEN}Actif${COLOR_RESET} (PID: ${w_pid})"
+    else
+        echo -e "  • Surveillance continue (watcher)  : ${COLOR_YELLOW}Inactif${COLOR_RESET} (lancez 'ghcli init' ou 'ghcli watch start')"
     fi
 
     echo ""

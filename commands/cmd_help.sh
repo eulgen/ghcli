@@ -76,6 +76,17 @@ show_specific_help() {
             echo -e "         fusionnées dans la branche principale (main/master)."
             echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ghcli clean"
             ;;
+        watch)
+            ui_title "Aide : ghcli watch"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gère le démon de surveillance continue en arrière-plan."
+            echo -e "         Enregistre automatiquement en direct les modifications dans .ghcli_changes.log."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ghcli watch status     # Vérifie l'état d'activité du watcher"
+            echo -e "    ghcli watch start      # Démarre la surveillance en arrière-plan"
+            echo -e "    ghcli watch stop       # Arrête la surveillance en arrière-plan"
+            echo -e "    ghcli watch restart    # Redémarre la surveillance"
+            echo -e "    ghcli watch log        # Affiche le contenu actuel du journal"
+            ;;
         config)
             ui_title "Aide : ghcli config"
             echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gère les paramètres persistants de ghcli (~/.config/ghcli/config)."
@@ -116,6 +127,7 @@ cmd_help() {
     echo -e "  ${COLOR_CYAN}branch${COLOR_RESET}     Sélecteur et créateur interactif de branches Git"
     echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Génère ou ouvre directement la Pull Request sur GitHub"
     echo -e "  ${COLOR_CYAN}clean${COLOR_RESET}      Nettoie et supprime les branches locales déjà fusionnées"
+    echo -e "  ${COLOR_CYAN}watch${COLOR_RESET}      Gère la surveillance continue en direct des modifications"
     echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère les paramètres de l'IA (clé OpenAI, modèle)"
     echo -e "  ${COLOR_CYAN}help${COLOR_RESET}       Affiche cette aide détaillée ou l'aide d'une commande"
     echo -e "  ${COLOR_CYAN}version${COLOR_RESET}    Affiche la version installée"

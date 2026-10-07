@@ -36,17 +36,18 @@ tracker_init() {
 EOF
     fi
 
-    # Sécuriser dans le .gitignore pour ne pas versionner le fichier temporaire
+    # Sécuriser dans le .gitignore pour ne pas versionner les fichiers temporaires
     local gitignore_file="${root_dir}/.gitignore"
-    if [[ -f "$gitignore_file" ]]; then
-        if ! grep -q "^${TRACKER_FILENAME}$" "$gitignore_file" 2>/dev/null; then
-            echo "" >> "$gitignore_file"
-            echo "# ghcli temporary tracking file" >> "$gitignore_file"
-            echo "${TRACKER_FILENAME}" >> "$gitignore_file"
+    local ignored_entries=("${TRACKER_FILENAME}" ".ghcli_watcher.pid")
+    for entry in "${ignored_entries[@]}"; do
+        if [[ -f "$gitignore_file" ]]; then
+            if ! grep -q "^${entry}$" "$gitignore_file" 2>/dev/null; then
+                echo "$entry" >> "$gitignore_file"
+            fi
+        else
+            echo "$entry" > "$gitignore_file"
         fi
-    else
-        echo "${TRACKER_FILENAME}" > "$gitignore_file"
-    fi
+    done
 }
 
 tracker_update_status() {

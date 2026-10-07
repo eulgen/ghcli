@@ -7,6 +7,8 @@
 GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
 # shellcheck source=lib/tracker.sh
 source "${GHCLI_ROOT}/lib/tracker.sh"
+# shellcheck source=lib/watcher.sh
+source "${GHCLI_ROOT}/lib/watcher.sh"
 
 cmd_init() {
     ui_title "Initialisation de ghcli dans le projet"
@@ -35,9 +37,10 @@ cmd_init() {
     tracker_file="$(tracker_file_path)"
 
     ui_success "Fichier de suivi créé à la racine : $(basename "$tracker_file")"
-    ui_info "Toutes les modifications en cours y seront consignées."
-    ui_info "Ce journal sera automatiquement réinitialisé à chaque commit réussi."
+
+    # Démarrage de la surveillance en temps réel en arrière-plan
+    watcher_start
 
     ui_divider
-    ui_success "Initialisation terminée ! Vous pouvez maintenant utiliser 'ghcli commit'."
+    ui_success "Initialisation terminée ! Vous pouvez maintenant modifier vos fichiers et utiliser 'ghcli commit'."
 }
