@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# lib/ai_client.sh - Client API OpenAI pour la génération de messages de commit
-# Responsabilité : Appels API OpenAI, 5 tentatives de retry, bascule vers fallback.
+# lib/ai_client.sh - Client API multi-fournisseurs (Gemini, OpenAI, Groq, Ollama, etc.)
+# Responsabilité : Appels API IA, 5 tentatives de retry, bascule vers fallback.
 # ==============================================================================
 
 GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
@@ -11,10 +11,81 @@ source "${GHCLI_ROOT}/lib/config.sh"
 source "${GHCLI_ROOT}/lib/template.sh"
 
 AI_MAX_RETRIES=5
-OPENAI_ENDPOINT="https://api.openai.com/v1/chat/completions"
+
+ai_get_provider_defaults() {
+    local provider="$1"
+    local endpoint=""
+    local default_model=""
+    case "$provider" in
+        gemini)
+            endpoint="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            default_model="gemini-2.0-flash"
+            ;;
+        openai)
+            endpoint="https://api.openai.com/v1/chat/completions"
+            default_model="gpt-4o-mini"
+            ;;
+        groq)
+            endpoint="https://api.groq.com/openai/v1/chat/completions"
+            default_model="llama-3.3-70b-versatile"
+            ;;
+        deepseek)
+            endpoint="https://api.deepseek.com/chat/completions"
+            default_model="deepseek-chat"
+            ;;
+        mistral)
+            endpoint="https://api.mistral.ai/v1/chat/completions"
+            default_model="mistral-small-latest"
+            ;;
+        ollama)
+            endpoint="http://localhost:11434/v1/chat/completions"
+            default_model="llama3.2"
+            ;;
+        custom|*)
+            endpoint="https://api.openai.com/v1/chat/completions"
+            default_model="gpt-4o-mini"
+            ;;
+    esac
+    echo "${endpoint}|${default_model}"
+}
+
+ai_get_provider() {
+    local provider="${AI_PROVIDER:-}"
+    if [[ -z "$provider" ]]; then
+        provider="$(config_get "AI_PROVIDER")"
+    fi
+    if [[ -z "$provider" ]]; then
+        local old_key
+        old_key="$(config_get "OPENAI_API_KEY")"
+        if [[ -n "${GEMINI_API_KEY:-}" ]]; then
+            provider="gemini"
+        elif [[ -n "${OPENAI_API_KEY:-}" || -n "$old_key" ]]; then
+            provider="openai"
+        else
+            provider="gemini"
+        fi
+    fi
+    echo "$provider"
+}
 
 ai_get_api_key() {
-    local key="${OPENAI_API_KEY:-}"
+    local provider
+    provider="$(ai_get_provider)"
+    local key="${AI_API_KEY:-}"
+
+    if [[ -z "$key" ]]; then
+        if [[ "$provider" == "gemini" && -n "${GEMINI_API_KEY:-}" ]]; then
+            key="$GEMINI_API_KEY"
+        elif [[ "$provider" == "openai" && -n "${OPENAI_API_KEY:-}" ]]; then
+            key="$OPENAI_API_KEY"
+        else
+            key="${OPENAI_API_KEY:-${GEMINI_API_KEY:-}}"
+        fi
+    fi
+
+    if [[ -z "$key" ]]; then
+        key="$(config_get "AI_API_KEY")"
+    fi
     if [[ -z "$key" ]]; then
         key="$(config_get "OPENAI_API_KEY")"
     fi
@@ -22,11 +93,43 @@ ai_get_api_key() {
 }
 
 ai_get_model() {
-    local model="${OPENAI_MODEL:-}"
+    local model="${AI_MODEL:-${OPENAI_MODEL:-}}"
     if [[ -z "$model" ]]; then
-        model="$(config_get "OPENAI_MODEL" "gpt-4o-mini")"
+        model="$(config_get "AI_MODEL")"
+    fi
+    if [[ -z "$model" ]]; then
+        model="$(config_get "OPENAI_MODEL")"
+    fi
+    if [[ -z "$model" ]]; then
+        local provider
+        provider="$(ai_get_provider)"
+        local defaults
+        defaults="$(ai_get_provider_defaults "$provider")"
+        model="${defaults#*|}"
     fi
     echo "$model"
+}
+
+ai_get_endpoint() {
+    local endpoint="${AI_ENDPOINT:-${OPENAI_BASE_URL:-}}"
+    if [[ -z "$endpoint" ]]; then
+        endpoint="$(config_get "AI_ENDPOINT")"
+    fi
+
+    if [[ -n "$endpoint" ]]; then
+        if [[ "$endpoint" =~ /chat/completions$ ]]; then
+            echo "$endpoint"
+        else
+            echo "${endpoint%/}/chat/completions"
+        fi
+        return 0
+    fi
+
+    local provider
+    provider="$(ai_get_provider)"
+    local defaults
+    defaults="$(ai_get_provider_defaults "$provider")"
+    echo "${defaults%|*}"
 }
 
 ai_build_payload() {
@@ -61,14 +164,21 @@ ai_call_api_once() {
     local diff_content="$2"
     local model
     model="$(ai_get_model)"
+    local endpoint
+    endpoint="$(ai_get_endpoint)"
 
     local prompt="Génère exactement 3 messages de commit Git clairs et concis suivant le format Conventional Commits basés sur ce diff. Renvoie UNIQUEMENT les 3 messages, un par ligne, sans puces ni numéros ni explications."
     local payload
     payload="$(ai_build_payload "$model" "$prompt" "${diff_content:0:4000}")"
 
-    curl -s -S --max-time 12 -X POST "$OPENAI_ENDPOINT" \
+    local auth_header=()
+    if [[ -n "$api_key" ]]; then
+        auth_header=(-H "Authorization: Bearer ${api_key}")
+    fi
+
+    curl -s -S --max-time 12 -X POST "$endpoint" \
         -H "Content-Type: application/json" \
-        -H "Authorization: Bearer ${api_key}" \
+        "${auth_header[@]}" \
         -d "$payload" 2>/dev/null
 }
 
@@ -88,9 +198,11 @@ ai_parse_choices() {
 ai_generate_commit_proposals() {
     local api_key
     api_key="$(ai_get_api_key)"
+    local provider
+    provider="$(ai_get_provider)"
 
-    if [[ -z "$api_key" ]]; then
-        ui_info "Aucune clé OpenAI détectée. Utilisation du moteur de templates local."
+    if [[ -z "$api_key" && "$provider" != "ollama" ]]; then
+        ui_info "Aucune clé d'API configurée pour le fournisseur '${provider}'. Utilisation du moteur de templates local."
         template_generate_proposals
         return 0
     fi
@@ -104,7 +216,7 @@ ai_generate_commit_proposals() {
 
     local model
     model="$(ai_get_model)"
-    ui_info "Interrogation de l'IA (${model}) pour générer 3 propositions..."
+    ui_info "Interrogation de l'IA (${provider} / ${model}) pour générer 3 propositions..."
 
     local attempt=1
     local success=0
@@ -113,7 +225,7 @@ ai_generate_commit_proposals() {
     local last_error=""
 
     while [[ $attempt -le $AI_MAX_RETRIES ]]; do
-        ui_info "Tentative ${attempt}/${AI_MAX_RETRIES} auprès de l'API OpenAI..."
+        ui_info "Tentative ${attempt}/${AI_MAX_RETRIES} auprès de l'API (${provider})..."
         local response
         response="$(ai_call_api_once "$api_key" "$diff_text" || true)"
 
@@ -128,7 +240,15 @@ ai_generate_commit_proposals() {
             fi
         else
             if [[ -n "$response" ]]; then
-                last_error=$(echo "$response" | python3 -c 'import sys, json; print(json.load(sys.stdin).get("error", {}).get("message", ""))' 2>/dev/null || true)
+                last_error=$(echo "$response" | python3 -c 'import sys, json
+try:
+    err = json.load(sys.stdin).get("error", {})
+    if isinstance(err, dict):
+        print(err.get("message", json.dumps(err)))
+    else:
+        print(str(err))
+except Exception:
+    pass' 2>/dev/null || true)
             fi
         fi
 
@@ -142,7 +262,7 @@ ai_generate_commit_proposals() {
     else
         ui_warn "Impossible d'obtenir une réponse valide de l'IA après ${AI_MAX_RETRIES} requêtes."
         if [[ -n "$last_error" ]]; then
-            ui_warn "Raison signalée par OpenAI : ${last_error}"
+            ui_warn "Raison signalée par l'API : ${last_error}"
         fi
         ui_info "Bascule automatique sur le moteur local par règles/modèles."
         template_generate_proposals

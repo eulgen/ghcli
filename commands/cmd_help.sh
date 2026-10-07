@@ -32,7 +32,7 @@ show_specific_help() {
         commit)
             ui_title "Aide : ghcli commit"
             echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Sélection interactive des fichiers à commiter, génération de 3"
-            echo -e "         propositions sémantiques par IA OpenAI (avec 5 retries et fallback local),"
+            echo -e "         propositions sémantiques par IA (Gemini, OpenAI, etc. avec 5 retries et fallback local),"
             echo -e "         option de saisie manuelle et vidage automatique du journal de suivi."
             echo -e "  ${COLOR_BOLD}Exemples :${COLOR_RESET}"
             echo -e "    ghcli commit            # Ouvre le sélecteur interactif"
@@ -91,7 +91,7 @@ show_specific_help() {
             ui_title "Aide : ghcli config"
             echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gère les paramètres persistants de ghcli (~/.config/ghcli/config)."
             echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
-            echo -e "    ghcli config ai        # Met à jour la clé API OpenAI et le modèle"
+            echo -e "    ghcli config ai        # Configure le fournisseur d'IA (Gemini, OpenAI, etc.), la clé et le modèle"
             echo -e "    ghcli config show      # Affiche les valeurs actives"
             echo -e "    ghcli config unset-ai  # Supprime la clé et force le moteur local"
             ;;
@@ -128,7 +128,7 @@ cmd_help() {
     echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Génère ou ouvre directement la Pull Request sur GitHub"
     echo -e "  ${COLOR_CYAN}clean${COLOR_RESET}      Nettoie et supprime les branches locales déjà fusionnées"
     echo -e "  ${COLOR_CYAN}watch${COLOR_RESET}      Gère la surveillance continue en direct des modifications"
-    echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère les paramètres de l'IA (clé OpenAI, modèle)"
+    echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère les paramètres de l'IA (fournisseur Gemini/OpenAI, clé, modèle)"
     echo -e "  ${COLOR_CYAN}help${COLOR_RESET}       Affiche cette aide détaillée ou l'aide d'une commande"
     echo -e "  ${COLOR_CYAN}version${COLOR_RESET}    Affiche la version installée"
     echo ""
