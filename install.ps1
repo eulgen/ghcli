@@ -20,7 +20,7 @@ if (-not $gitBash) {
     $bashExe = $gitBash.Source
 }
 
-Write-Host "[✔] Git Bash détecté : $bashExe" -ForegroundColor Green
+Write-Host "[OK] Git Bash détecté : $bashExe" -ForegroundColor Green
 
 # 2. Répertoire d'installation cible
 $targetDir = Join-Path $env:USERPROFILE "bin"
@@ -39,21 +39,21 @@ $cmdContent = @"
 
 $shipCmdPath = Join-Path $targetDir "ship.cmd"
 Set-Content -Path $shipCmdPath -Value $cmdContent -Encoding ASCII
-Write-Host "[✔] Relais Windows principal créé : $shipCmdPath" -ForegroundColor Green
+Write-Host "[OK] Relais Windows principal créé : $shipCmdPath" -ForegroundColor Green
 
 $ghcliCmdPath = Join-Path $targetDir "ghcli.cmd"
 Set-Content -Path $ghcliCmdPath -Value $cmdContent -Encoding ASCII
-Write-Host "[✔] Relais de compatibilité créé : $ghcliCmdPath" -ForegroundColor Green
+Write-Host "[OK] Relais de compatibilité créé : $ghcliCmdPath" -ForegroundColor Green
 
 # 4. Vérification et ajout au PATH utilisateur
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if ($userPath -notlike "*$targetDir*") {
     $newUserPath = "$userPath;$targetDir"
     [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
-    Write-Host "[✔] Répertoire $targetDir ajouté à votre PATH utilisateur Windows." -ForegroundColor Green
+    Write-Host "[OK] Répertoire $targetDir ajouté à votre PATH utilisateur Windows." -ForegroundColor Green
     Write-Host "[!] Veuillez redémarrer votre terminal PowerShell/CMD pour charger le nouveau PATH." -ForegroundColor Yellow
 } else {
-    Write-Host "[✔] $targetDir est déjà présent dans votre PATH." -ForegroundColor Green
+    Write-Host "[OK] $targetDir est déjà présent dans votre PATH." -ForegroundColor Green
 }
 
 Write-Host "=== Installation terminée avec succès ! ===" -ForegroundColor Cyan

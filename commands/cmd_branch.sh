@@ -40,9 +40,9 @@ cmd_branch() {
         fi
     done
     local create_idx=${#menu_options[@]}
-    menu_options+=("🌿  Créer une nouvelle branche...")
+    menu_options+=("[+] Créer une nouvelle branche...")
     local cancel_idx=${#menu_options[@]}
-    menu_options+=("✖   Quitter")
+    menu_options+=("[q] Quitter")
 
     local choice_idx
     if ! choice_idx="$(ui_menu_select "Sélectionnez une branche :" "${menu_options[@]}")"; then

@@ -128,19 +128,19 @@ cmd_status() {
 
     # Conseil contextuel intelligent
     if [[ "$staged_count" -gt 0 || "$unstaged_count" -gt 0 || "$untracked_count" -gt 0 ]]; then
-        echo -e "  ${COLOR_BLUE}💡 Conseil :${COLOR_RESET} Lancez '${COLOR_BOLD}ship commit${COLOR_RESET}' pour enregistrer vos modifications."
+        echo -e "  ${COLOR_BLUE}[INFO]${COLOR_RESET} Lancez '${COLOR_BOLD}ship commit${COLOR_RESET}' pour enregistrer vos modifications."
     elif [[ -n "$remote_name" ]] && git_has_upstream "$current_branch"; then
         local a b
         read -r a b < <(git_get_sync_status "$current_branch")
         if [[ "$a" -gt 0 ]]; then
-            echo -e "  ${COLOR_BLUE}💡 Conseil :${COLOR_RESET} Lancez '${COLOR_BOLD}ship push${COLOR_RESET}' pour publier vos commits sur ${remote_name}."
+            echo -e "  ${COLOR_BLUE}[INFO]${COLOR_RESET} Lancez '${COLOR_BOLD}ship push${COLOR_RESET}' pour publier vos commits sur ${remote_name}."
         elif [[ "$b" -gt 0 ]]; then
-            echo -e "  ${COLOR_BLUE}💡 Conseil :${COLOR_RESET} Lancez '${COLOR_BOLD}ship sync${COLOR_RESET}' pour intégrer les commits distants."
+            echo -e "  ${COLOR_BLUE}[INFO]${COLOR_RESET} Lancez '${COLOR_BOLD}ship sync${COLOR_RESET}' pour intégrer les commits distants."
         else
-            echo -e "  ${COLOR_GREEN}✨ Votre dépôt est parfaitement à jour et synchronisé.${COLOR_RESET}"
+            echo -e "  ${COLOR_GREEN}[OK]${COLOR_RESET} Votre dépôt est parfaitement à jour et synchronisé."
         fi
     else
-        echo -e "  ${COLOR_GREEN}✨ Votre arbre de travail est propre.${COLOR_RESET}"
+        echo -e "  ${COLOR_GREEN}[OK]${COLOR_RESET} Votre arbre de travail est propre."
     fi
     echo ""
 }

@@ -7,6 +7,8 @@
 SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/config.sh
 source "${SHIP_ROOT}/lib/config.sh"
+# shellcheck source=lib/ui.sh
+source "${SHIP_ROOT}/lib/ui.sh"
 # shellcheck source=lib/template.sh
 source "${SHIP_ROOT}/lib/template.sh"
 
@@ -148,38 +150,49 @@ ai_build_payload() {
     local prompt="$2"
     local diff="$3"
 
+    local system_prompt="Tu es un assistant expert Git. Tu génères des messages de commit concis et pertinents suivant scrupuleusement la convention Conventional Commits (ex: feat(scope): ..., fix(scope): ..., chore: ..., style: ...).
+Règles strictes :
+- Renvoie UNIQUEMENT les propositions de messages de commit, exactement un message par ligne.
+- N'inclus JAMAIS de blocs de code markdown (pas de balises avec backticks triple).
+- N'inclus JAMAIS de balises de réflexion comme <think>.
+- Aucun numéro (pas de 1., 2.), aucune puce, aucun tiret devant le message.
+- Aucun commentaire, explication ou texte d'introduction/conclusion."
+
     if command -v jq >/dev/null 2>&1; then
         jq -n \
             --arg model "$model" \
+            --arg sys "$system_prompt" \
             --arg prompt "$prompt" \
             --arg diff "$diff" \
             '{
                 model: $model,
                 messages: [
-                    {role: "system", content: "Tu es un assistant expert Git."},
-                    {role: "user", content: ($prompt + "\n\nDiff:\n" + $diff)}
+                    {role: "system", content: $sys},
+                    {role: "user", content: ($prompt + "\n\nDiff Git :\n" + $diff)}
                 ],
-                temperature: 0.7
+                max_tokens: 120,
+                temperature: 0.3
             }' 2>/dev/null
     elif command -v python3 >/dev/null 2>&1; then
         python3 -c '
 import sys, json
-model, prompt, diff = sys.argv[1], sys.argv[2], sys.argv[3]
-content = f"{prompt}\n\nDiff:\n{diff}"
+model, sys_prompt, prompt, diff = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+content = f"{prompt}\n\nDiff Git :\n{diff}"
 payload = {
     "model": model,
     "messages": [
-        {"role": "system", "content": "Tu es un assistant expert Git."},
+        {"role": "system", "content": sys_prompt},
         {"role": "user", "content": content}
     ],
-    "temperature": 0.7
+    "max_tokens": 120,
+    "temperature": 0.3
 }
 print(json.dumps(payload))
-' "$model" "$prompt" "$diff" 2>/dev/null
+' "$model" "$system_prompt" "$prompt" "$diff" 2>/dev/null
     else
         local escaped_diff
         escaped_diff=$(echo "$diff" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr '\n' ' ')
-        printf '{"model": "%s", "messages": [{"role": "system", "content": "Tu es un assistant expert Git."}, {"role": "user", "content": "%s\\n\\nDiff:\\n%s"}], "temperature": 0.7}\n' \
+        printf '{"model": "%s", "messages": [{"role": "system", "content": "Assistant Git"}, {"role": "user", "content": "%s\\n\\nDiff:\\n%s"}], "temperature": 0.3}\n' \
             "$model" "$prompt" "$escaped_diff"
     fi
 }
@@ -191,8 +204,19 @@ ai_call_api_once() {
     model="$(ai_get_model)"
     local endpoint
     endpoint="$(ai_get_endpoint)"
+    local provider
+    provider="$(ai_get_provider)"
 
-    local prompt="Génère exactement 3 messages de commit Git clairs et concis suivant le format Conventional Commits basés sur ce diff. Renvoie UNIQUEMENT les 3 messages, un par ligne, sans puces ni numéros ni explications."
+    local timeout=15
+    if [[ "$provider" == "ollama" ]]; then
+        if [[ "$model" =~ (8b|7b|13b|14b|32b|70b) ]]; then
+            timeout=120
+        else
+            timeout=45
+        fi
+    fi
+
+    local prompt="Analyse ce diff Git et génère exactement 3 propositions de messages de commit au format Conventional Commits. Renvoie 3 lignes, sans markdown, sans puces ni numéros."
     local payload
     payload="$(ai_build_payload "$model" "$prompt" "${diff_content:0:4000}")"
 
@@ -201,7 +225,7 @@ ai_call_api_once() {
         auth_header=(-H "Authorization: Bearer ${api_key}")
     fi
 
-    curl -s -S --max-time 12 -X POST "$endpoint" \
+    curl -s -S --max-time "$timeout" -X POST "$endpoint" \
         -H "Content-Type: application/json" \
         "${auth_header[@]}" \
         -d "$payload" 2>/dev/null
@@ -219,6 +243,16 @@ ai_parse_choices() {
     if [[ -z "$content" ]]; then
         content=$(echo "$response" | grep -o '"content": *"[^"]*"' | head -n 1 | sed 's/"content": *"//;s/"$//' | sed 's/\\n/\n/g')
     fi
+
+    # Nettoyage des balises de réflexion <think>...</think> (courant sur modèles de raisonnement)
+    content=$(echo "$content" | sed '/<think>/,/<\/think>/d')
+
+    # Nettoyage des blocs de code markdown (ex: ```bash ... ```)
+    content=$(echo "$content" | sed -E '/^[[:space:]]*```/d')
+
+    # Nettoyage des numérotations et puces (ex: "1. feat: ...", "- feat: ...", "`feat: ...`")
+    content=$(echo "$content" | sed -E 's/^[[:space:]]*[0-9]+[\.\)][[:space:]]*//; s/^[[:space:]]*[-*][[:space:]]*//; s/^`//; s/`$//; s/^[[:space:]]*//; s/[[:space:]]*$//')
+
     echo "$content"
 }
 
@@ -281,7 +315,7 @@ ai_generate_commit_proposals() {
             return 0
         fi
 
-        ui_info "Interrogation de Google Antigravity (${model}) pour générer 3 propositions..."
+        >&2 ui_info "Interrogation de Google Antigravity (${model}) pour générer 3 propositions..."
         local raw_agy
         raw_agy="$(ai_call_antigravity "$diff_text" "$model")"
 
@@ -297,28 +331,28 @@ ai_generate_commit_proposals() {
         fi
 
         if [[ ${#cleaned_proposals[@]} -ge 3 ]]; then
-            ui_success "3 propositions générées par Google Antigravity :"
+            >&2 ui_success "3 propositions générées par Google Antigravity :"
             printf "%s\n" "${cleaned_proposals[0]}" "${cleaned_proposals[1]}" "${cleaned_proposals[2]}"
             return 0
         elif [[ ${#cleaned_proposals[@]} -gt 0 ]]; then
-            ui_success "${#cleaned_proposals[@]} proposition(s) générée(s) par Google Antigravity :"
+            >&2 ui_success "${#cleaned_proposals[@]} proposition(s) générée(s) par Google Antigravity :"
             printf "%s\n" "${cleaned_proposals[@]}"
             return 0
         else
-            ui_warn "Impossible d'obtenir une réponse d'Antigravity (vérifiez la connexion réseau)."
-            ui_info "Bascule automatique sur le moteur local par règles/modèles."
+            >&2 ui_warn "Impossible d'obtenir une réponse d'Antigravity (vérifiez la connexion réseau)."
+            >&2 ui_info "Bascule automatique sur le moteur local par règles/modèles."
             template_generate_proposals
             return 0
         fi
     fi
 
     if [[ -z "$api_key" && "$provider" != "ollama" ]]; then
-        ui_info "Aucune clé d'API configurée pour le fournisseur '${provider}'. Utilisation du moteur de templates local."
+        >&2 ui_info "Aucune clé d'API configurée pour le fournisseur '${provider}'. Utilisation du moteur de templates local."
         template_generate_proposals
         return 0
     fi
 
-    ui_info "Interrogation de l'IA (${provider} / ${model}) pour générer 3 propositions..."
+    >&2 ui_info "Interrogation de l'IA (${provider} / ${model}) pour générer 3 propositions..."
 
     local attempt=1
     local success=0
@@ -326,16 +360,21 @@ ai_generate_commit_proposals() {
     local cleaned_lines=()
     local last_error=""
 
-    while [[ $attempt -le $AI_MAX_RETRIES ]]; do
-        ui_info "Tentative ${attempt}/${AI_MAX_RETRIES} auprès de l'API (${provider})..."
+    local max_retries="$AI_MAX_RETRIES"
+    if [[ "$provider" == "ollama" ]]; then
+        max_retries=2
+    fi
+
+    while [[ $attempt -le $max_retries ]]; do
+        >&2 ui_info "Tentative ${attempt}/${max_retries} auprès de l'API (${provider})..."
         local response
         response="$(ai_call_api_once "$api_key" "$diff_text" || true)"
 
         if [[ -n "$response" ]] && ! echo "$response" | grep -q '"error":'; then
             raw_output="$(ai_parse_choices "$response")"
             if [[ -n "$raw_output" ]]; then
-                mapfile -t cleaned_lines < <(echo "$raw_output" | sed '/^[[:space:]]*$/d' | head -n 3)
-                if [[ ${#cleaned_lines[@]} -ge 3 ]]; then
+                mapfile -t cleaned_lines < <(echo "$raw_output" | sed '/^[[:space:]]*$/d')
+                if [[ ${#cleaned_lines[@]} -gt 0 ]]; then
                     success=1
                     break
                 fi
@@ -359,14 +398,28 @@ except Exception:
     done
 
     if [[ $success -eq 1 ]]; then
-        ui_success "3 propositions générées par l'IA :"
-        printf "%s\n" "${cleaned_lines[@]}"
-    else
-        ui_warn "Impossible d'obtenir une réponse valide de l'IA après ${AI_MAX_RETRIES} requêtes."
-        if [[ -n "$last_error" ]]; then
-            ui_warn "Raison signalée par l'API : ${last_error}"
+        # Compléter si le modèle local a renvoyé moins de 3 lignes
+        if [[ ${#cleaned_lines[@]} -lt 3 ]]; then
+            local fallback_props=()
+            mapfile -t fallback_props < <(template_generate_proposals 2>/dev/null || true)
+            for fb in "${fallback_props[@]}"; do
+                if [[ ${#cleaned_lines[@]} -ge 3 ]]; then
+                    break
+                fi
+                if [[ -n "$fb" && "$fb" =~ ^[a-z]+(\([a-zA-Z0-9_-]+\))?: ]]; then
+                    cleaned_lines+=("$fb")
+                fi
+            done
         fi
-        ui_info "Bascule automatique sur le moteur local par règles/modèles."
+
+        >&2 ui_success "${#cleaned_lines[@]} proposition(s) générée(s) par l'IA :"
+        printf "%s\n" "${cleaned_lines[@]:0:3}"
+    else
+        >&2 ui_warn "Impossible d'obtenir une réponse valide de l'IA après ${AI_MAX_RETRIES} requêtes."
+        if [[ -n "$last_error" ]]; then
+            >&2 ui_warn "Raison signalée par l'API : ${last_error}"
+        fi
+        >&2 ui_info "Bascule automatique sur le moteur local par règles/modèles."
         template_generate_proposals
     fi
 }

@@ -101,9 +101,9 @@ cmd_commit() {
         menu_options+=("$prop")
     done
     local manual_idx=${#menu_options[@]}
-    menu_options+=("✏️  Saisir manuellement mon propre message")
+    menu_options+=("[m] Saisir manuellement mon propre message")
     local cancel_idx=${#menu_options[@]}
-    menu_options+=("✖  Annuler le commit")
+    menu_options+=("[q] Annuler le commit")
 
     echo ""
     local choice_idx

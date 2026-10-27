@@ -4,7 +4,7 @@
 
 ---
 
-## 🚀 Fonctionnalités principales
+## Fonctionnalités principales
 
 * **`ship global`** : Installation permanente et universelle dans votre `PATH` (avec alias de transition `ghcli`).
 * **`ship init`** : Initialisation du projet et démarrage du journal de session (`.ship_changes.log`).
@@ -22,7 +22,7 @@
 
 ---
 
-## 📦 Installation Multi-OS
+## Installation Multi-OS
 
 ### Linux & macOS
 ```bash
@@ -43,7 +43,7 @@
 
 ---
 
-## 🛠️ Cycle de travail type
+## Cycle de travail type
 
 ```bash
 # 1. Consulter l'aide globale ou l'aide d'une commande
