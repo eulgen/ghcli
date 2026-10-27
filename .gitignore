@@ -1,2 +1,5 @@
+.ship_changes.log
+.ship_watcher.pid
 .ghcli_changes.log
 .ghcli_watcher.pid
+GEMINI.md

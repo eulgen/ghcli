@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# commands/cmd_config.sh - Commande de configuration interactive de ghcli
+# commands/cmd_config.sh - Commande de configuration interactive de ship
 # Responsabilité : Configurer le fournisseur d'IA (Gemini, OpenAI, etc.), clé et options.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/config.sh
-source "${GHCLI_ROOT}/lib/config.sh"
+source "${SHIP_ROOT}/lib/config.sh"
 
 # shellcheck source=lib/ai_client.sh
-source "${GHCLI_ROOT}/lib/ai_client.sh"
+source "${SHIP_ROOT}/lib/ai_client.sh"
 
 cmd_config() {
     local action="${1:-menu}"
@@ -133,7 +133,7 @@ cmd_config() {
             ui_info "Endpoint    : ${new_endpoint}"
             ;;
         show)
-            ui_title "Paramètres actuels de ghcli"
+            ui_title "Paramètres actuels de ship"
             local provider
             provider="$(ai_get_provider)"
             local key
@@ -167,11 +167,11 @@ cmd_config() {
             ui_success "Configuration IA réinitialisée. Le mode local par règles est désormais actif."
             ;;
         *)
-            ui_title "Menu de configuration ghcli"
+            ui_title "Menu de configuration ship"
             echo "Commandes disponibles :"
-            echo "  ghcli config ai        -> Configurer le fournisseur (Gemini, OpenAI, etc.), la clé et le modèle"
-            echo "  ghcli config show      -> Afficher la configuration active"
-            echo "  ghcli config unset-ai  -> Supprimer la clé et forcer le mode local"
+            echo "  ship config ai        -> Configurer le fournisseur (Gemini, OpenAI, etc.), la clé et le modèle"
+            echo "  ship config show      -> Afficher la configuration active"
+            echo "  ship config unset-ai  -> Supprimer la clé et forcer le mode local"
             ;;
     esac
 }

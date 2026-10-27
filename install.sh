@@ -7,7 +7,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
-BIN_PATH="${SCRIPT_DIR}/bin/ghcli"
+BIN_PATH="${SCRIPT_DIR}/bin/ship"
 
 if [[ ! -f "$BIN_PATH" ]]; then
     echo "Erreur : binaire introuvable à l'emplacement $BIN_PATH" >&2

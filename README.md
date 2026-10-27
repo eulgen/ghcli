@@ -1,30 +1,34 @@
-# ghcli - Assistant Intelligent Git & GitHub
+# ship — Code. Commit. Ship with confidence.
 
-`ghcli` est un outil CLI complet et modulaire conçu pour accélérer, sécuriser et automatiser vos opérations Git et GitHub quotidiennes sous **Linux**, **macOS** et **Windows**.
+`ship` est un assistant CLI moderne, rapide et modulaire conçu pour accélérer, sécuriser et automatiser vos opérations Git et GitHub quotidiennes sous **Linux**, **macOS** et **Windows**.
+
+---
 
 ## 🚀 Fonctionnalités principales
 
-* **`ghcli global`** : Installation permanente et universelle dans le `PATH`.
-* **`ghcli init`** : Initialisation du projet et du journal de session racine (`.ghcli_changes.log`).
-* **`ghcli status`** : Tableau de bord visuel (branche, avance/retard remote, dernier commit, modifications).
-* **`ghcli commit`** : Sélection interactive, 3 propositions via IA (Google Antigravity via agy, Gemini, OpenAI, Groq, Ollama...) avec 5 retries et fallback local Conventional Commits et vidage automatique du journal.
-* **`ghcli push`** : Détection et liaison d'upstream (`-u`), protection des branches sensibles.
-* **`ghcli sync`** *(ou `pull`)* : Smart pull avec auto-stash, rebase et restauration sans conflit.
-* **`ghcli undo`** : Annulation sécurisée du dernier commit sans perdre aucune ligne (`reset --soft`).
-* **`ghcli branch`** : Sélecteur et création interactive de branches Git.
-* **`ghcli pr`** : Lien de Pull Request GitHub ou création directe via GitHub CLI (`gh`).
-* **`ghcli clean`** : Suppression automatique des branches locales déjà fusionnées.
-* **`ghcli watch`** : Surveillance continue en arrière-plan des modifications avec mise à jour en direct de `.ghcli_changes.log`.
-* **`ghcli config`** : Gestion des réglages IA (fournisseur Google Antigravity/Gemini/OpenAI/Groq/Ollama/Custom, clé API, modèle).
-* **`ghcli help [cmd]`** : Aide détaillée avec description des rôles et exemples concrets.
+* **`ship global`** : Installation permanente et universelle dans votre `PATH` (avec alias de transition `ghcli`).
+* **`ship init`** : Initialisation du projet et démarrage du journal de session (`.ship_changes.log`).
+* **`ship status`** : Tableau de bord visuel instantané (branche, avance/retard remote, dernier commit, état de l'arbre).
+* **`ship commit`** : Sélection interactive, 3 propositions générées par IA (Google Antigravity via `agy`, Gemini, OpenAI, Groq, Ollama...) avec 5 retries, fallback local Conventional Commits et vidage automatique du journal.
+* **`ship push`** : Détection et liaison d'upstream (`-u`), protection contre les push accidentels sur branches sensibles (`main`, `master`, `production`).
+* **`ship sync`** *(ou `pull`)* : Smart pull avec auto-stash, rebase et restauration sans conflit.
+* **`ship undo`** : Annulation sécurisée du dernier commit sans perdre aucune ligne (`reset --soft`).
+* **`ship branch`** : Sélecteur et création interactive de branches Git.
+* **`ship pr`** : Création immédiate de Pull Request via GitHub CLI (`gh`) ou lien navigateur direct.
+* **`ship clean`** : Suppression automatique des branches locales déjà fusionnées.
+* **`ship watch`** : Surveillance continue en arrière-plan des modifications avec mise à jour en direct du journal.
+* **`ship config`** : Gestion des réglages IA (fournisseur Google Antigravity/Gemini/OpenAI/Groq/Ollama/Custom, clé API, modèle).
+* **`ship help [cmd]`** : Aide détaillée avec description des rôles et exemples concrets.
+
+---
 
 ## 📦 Installation Multi-OS
 
 ### Linux & macOS
 ```bash
 ./install.sh
-# ou après clonage :
-./bin/ghcli global
+# ou après clonage manuel :
+./bin/ship global
 ```
 
 ### Windows
@@ -32,22 +36,26 @@
   ```bash
   ./install.sh
   ```
-* **Via PowerShell (pour utilisation dans CMD & PowerShell) :**
+* **Via PowerShell (pour CMD & PowerShell) :**
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\install.ps1
   ```
 
-## 🛠️ Exemples d'utilisation
+---
+
+## 🛠️ Cycle de travail type
 
 ```bash
-# Consulter l'aide globale ou l'aide d'une commande
-ghcli help
-ghcli help commit
+# 1. Consulter l'aide globale ou l'aide d'une commande
+ship help
+ship help commit
 
-# Cycle de travail type
-ghcli init          # Démarrer le suivi dans le projet
-ghcli status        # Voir l'état du dépôt
-ghcli commit        # Commiter avec propositions IA
-ghcli sync          # Synchroniser avec le serveur
-ghcli push          # Pousser vers GitHub
+# 2. Workflow au quotidien
+ship status        # Voir l'état du dépôt
+ship commit        # Stager et commiter avec suggestions IA
+ship sync          # Récupérer les modifications distantes sans conflit
+ship push          # Publier en toute sécurité
+ship pr            # Ouvrir la Pull Request sur GitHub
 ```
+
+> **Note de compatibilité :** Pour faciliter la transition, la commande `ghcli` reste reconnue et redirige automatiquement vers `ship`.

@@ -4,9 +4,9 @@
 # Responsabilité : Proposer 3 messages sémantiques basés sur l'analyse locale.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 
 template_detect_scope() {
     local staged_files

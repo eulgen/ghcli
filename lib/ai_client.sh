@@ -4,11 +4,11 @@
 # Responsabilité : Appels API IA / CLI agy, 5 tentatives de retry, bascule vers fallback.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/config.sh
-source "${GHCLI_ROOT}/lib/config.sh"
+source "${SHIP_ROOT}/lib/config.sh"
 # shellcheck source=lib/template.sh
-source "${GHCLI_ROOT}/lib/template.sh"
+source "${SHIP_ROOT}/lib/template.sh"
 
 AI_MAX_RETRIES=5
 
@@ -148,7 +148,20 @@ ai_build_payload() {
     local prompt="$2"
     local diff="$3"
 
-    if command -v python3 >/dev/null 2>&1; then
+    if command -v jq >/dev/null 2>&1; then
+        jq -n \
+            --arg model "$model" \
+            --arg prompt "$prompt" \
+            --arg diff "$diff" \
+            '{
+                model: $model,
+                messages: [
+                    {role: "system", content: "Tu es un assistant expert Git."},
+                    {role: "user", content: ($prompt + "\n\nDiff:\n" + $diff)}
+                ],
+                temperature: 0.7
+            }' 2>/dev/null
+    elif command -v python3 >/dev/null 2>&1; then
         python3 -c '
 import sys, json
 model, prompt, diff = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -166,7 +179,8 @@ print(json.dumps(payload))
     else
         local escaped_diff
         escaped_diff=$(echo "$diff" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr '\n' ' ')
-        echo "{\"model\": \"${model}\", \"messages\": [{\"role\": \"system\", \"content\": \"Tu es un assistant expert Git.\"}, {\"role\": \"user\", \"content\": \"${prompt}\\\\n\\\\nDiff:\\\\n${escaped_diff}\"}], \"temperature\": 0.7}"
+        printf '{"model": "%s", "messages": [{"role": "system", "content": "Tu es un assistant expert Git."}, {"role": "user", "content": "%s\\n\\nDiff:\\n%s"}], "temperature": 0.7}\n' \
+            "$model" "$prompt" "$escaped_diff"
     fi
 }
 
@@ -196,7 +210,9 @@ ai_call_api_once() {
 ai_parse_choices() {
     local response="$1"
     local content=""
-    if command -v python3 >/dev/null 2>&1; then
+    if command -v jq >/dev/null 2>&1; then
+        content=$(echo "$response" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+    elif command -v python3 >/dev/null 2>&1; then
         content=$(echo "$response" | python3 -c 'import sys, json; data=json.load(sys.stdin); print(data["choices"][0]["message"]["content"])' 2>/dev/null || true)
     fi
 

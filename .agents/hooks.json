@@ -1,0 +1,32 @@
+{
+  "shell-syntax-check": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.agents/scripts/lint_bash.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "git-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.agents/scripts/safety_guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

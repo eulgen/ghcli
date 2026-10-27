@@ -4,13 +4,13 @@
 # Responsabilité : Démarrage, arrêt, redémarrage et affichage du statut.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/ui.sh
-source "${GHCLI_ROOT}/lib/ui.sh"
+source "${SHIP_ROOT}/lib/ui.sh"
 # shellcheck source=lib/watcher.sh
-source "${GHCLI_ROOT}/lib/watcher.sh"
+source "${SHIP_ROOT}/lib/watcher.sh"
 # shellcheck source=lib/tracker.sh
-source "${GHCLI_ROOT}/lib/tracker.sh"
+source "${SHIP_ROOT}/lib/tracker.sh"
 
 cmd_watch() {
     local action="${1:-status}"
@@ -38,7 +38,7 @@ cmd_watch() {
             ;;
         *)
             ui_error "Action inconnue pour watch : '$action'"
-            echo "Usage: ghcli watch [start|stop|restart|status|log]"
+            echo "Usage: ship watch [start|stop|restart|status|log]"
             return 1
             ;;
     esac

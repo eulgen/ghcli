@@ -4,9 +4,9 @@
 # Responsabilité : Push sécurisé, auto-configuration d'upstream, protection de branches.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 
 cmd_push() {
     ui_title "Publication vers le dépôt distant (Push)"
@@ -56,7 +56,7 @@ cmd_push() {
         if [[ "$behind_count" -gt 0 ]]; then
             ui_warn "Le serveur distant possède ${behind_count} commit(s) d'avance sur votre branche locale."
             if ! ui_confirm "Il est fortement recommandé de faire un pull avant. Continuer quand même ?" "N"; then
-                ui_info "Push suspendu. Lancez 'git pull --rebase' pour synchroniser votre branche."
+                ui_info "Push suspendu. Lancez 'ship sync' pour synchroniser votre branche."
                 return 0
             fi
         fi

@@ -1,9 +1,9 @@
 # ==============================================================================
-# install.ps1 - Installateur Windows PowerShell natif pour ghcli
-# Responsabilité : Déployer le lanceur ghcli dans le PATH Windows (CMD & PowerShell).
+# install.ps1 - Installateur Windows PowerShell natif pour ship
+# Responsabilité : Déployer le lanceur ship dans le PATH Windows (CMD & PowerShell).
 # ==============================================================================
 
-Write-Host "=== Installation de ghcli pour Windows ===" -ForegroundColor Cyan
+Write-Host "=== Installation de ship pour Windows ===" -ForegroundColor Cyan
 
 # 1. Vérification de Git Bash
 $gitBash = Get-Command "bash.exe" -ErrorAction SilentlyContinue
@@ -29,17 +29,21 @@ if (-not (Test-Path $targetDir)) {
 }
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$sourceScript = Join-Path $scriptDir "bin\ghcli"
+$sourceScript = Join-Path $scriptDir "bin\ship"
 
-# 3. Création du fichier relais ghcli.cmd
-$cmdFilePath = Join-Path $targetDir "ghcli.cmd"
+# 3. Création des fichiers relais ship.cmd et ghcli.cmd (rétrocompatibilité)
 $cmdContent = @"
 @echo off
 "$bashExe" "$($sourceScript -replace '\\', '/')" %*
 "@
 
-Set-Content -Path $cmdFilePath -Value $cmdContent -Encoding ASCII
-Write-Host "[✔] Relais Windows créé : $cmdFilePath" -ForegroundColor Green
+$shipCmdPath = Join-Path $targetDir "ship.cmd"
+Set-Content -Path $shipCmdPath -Value $cmdContent -Encoding ASCII
+Write-Host "[✔] Relais Windows principal créé : $shipCmdPath" -ForegroundColor Green
+
+$ghcliCmdPath = Join-Path $targetDir "ghcli.cmd"
+Set-Content -Path $ghcliCmdPath -Value $cmdContent -Encoding ASCII
+Write-Host "[✔] Relais de compatibilité créé : $ghcliCmdPath" -ForegroundColor Green
 
 # 4. Vérification et ajout au PATH utilisateur
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -53,4 +57,4 @@ if ($userPath -notlike "*$targetDir*") {
 }
 
 Write-Host "=== Installation terminée avec succès ! ===" -ForegroundColor Cyan
-Write-Host "Tapez 'ghcli help' pour tester."
+Write-Host "Tapez 'ship help' pour tester."
