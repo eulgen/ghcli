@@ -4,3 +4,4 @@
 .ghcli_watcher.pid
 GEMINI.md
 .agents/
+.vscode/
