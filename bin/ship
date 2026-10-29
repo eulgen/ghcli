@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-VERSION="1.2.0"
+VERSION="2.1.0"
 
 SOURCE="${BASH_SOURCE[0]}"
 while [[ -h "$SOURCE" ]]; do
@@ -80,6 +80,102 @@ case "$cmd" in
         source "${SHIP_ROOT}/commands/cmd_pr.sh"
         shift || true
         cmd_pr "$@"
+        ;;
+    issue)
+        # shellcheck source=commands/cmd_issue.sh
+        source "${SHIP_ROOT}/commands/cmd_issue.sh"
+        shift || true
+        cmd_issue "$@"
+        ;;
+    ci)
+        # shellcheck source=commands/cmd_ci.sh
+        source "${SHIP_ROOT}/commands/cmd_ci.sh"
+        shift || true
+        cmd_ci "$@"
+        ;;
+    review)
+        # shellcheck source=commands/cmd_review.sh
+        source "${SHIP_ROOT}/commands/cmd_review.sh"
+        shift || true
+        cmd_review "$@"
+        ;;
+    resolve)
+        # shellcheck source=commands/cmd_resolve.sh
+        source "${SHIP_ROOT}/commands/cmd_resolve.sh"
+        shift || true
+        cmd_resolve "$@"
+        ;;
+    rescue)
+        # shellcheck source=commands/cmd_rescue.sh
+        source "${SHIP_ROOT}/commands/cmd_rescue.sh"
+        shift || true
+        cmd_rescue "$@"
+        ;;
+    switch)
+        # shellcheck source=commands/cmd_switch.sh
+        source "${SHIP_ROOT}/commands/cmd_switch.sh"
+        shift || true
+        cmd_switch "$@"
+        ;;
+    explain)
+        # shellcheck source=commands/cmd_explain.sh
+        source "${SHIP_ROOT}/commands/cmd_explain.sh"
+        shift || true
+        cmd_explain "$@"
+        ;;
+    release)
+        # shellcheck source=commands/cmd_release.sh
+        source "${SHIP_ROOT}/commands/cmd_release.sh"
+        shift || true
+        cmd_release "$@"
+        ;;
+    worktree)
+        # shellcheck source=commands/cmd_worktree.sh
+        source "${SHIP_ROOT}/commands/cmd_worktree.sh"
+        shift || true
+        cmd_worktree "$@"
+        ;;
+    hotfix)
+        # shellcheck source=commands/cmd_worktree.sh
+        source "${SHIP_ROOT}/commands/cmd_worktree.sh"
+        shift || true
+        cmd_hotfix "$@"
+        ;;
+    standup|recap)
+        # shellcheck source=commands/cmd_standup.sh
+        source "${SHIP_ROOT}/commands/cmd_standup.sh"
+        shift || true
+        cmd_standup "$@"
+        ;;
+    bisect)
+        # shellcheck source=commands/cmd_bisect.sh
+        source "${SHIP_ROOT}/commands/cmd_bisect.sh"
+        shift || true
+        cmd_bisect "$@"
+        ;;
+    stack)
+        # shellcheck source=commands/cmd_stack.sh
+        source "${SHIP_ROOT}/commands/cmd_stack.sh"
+        shift || true
+        cmd_stack "$@"
+        ;;
+    doc)
+        # shellcheck source=commands/cmd_doc.sh
+        source "${SHIP_ROOT}/commands/cmd_doc.sh"
+        shift || true
+        cmd_doc "$@"
+        ;;
+    gitignore)
+        # shellcheck source=commands/cmd_doc.sh
+        source "${SHIP_ROOT}/commands/cmd_doc.sh"
+        shift || true
+        cmd_gitignore "$@"
+        ;;
+    doctor|audit)
+        # shellcheck source=commands/cmd_doctor.sh
+        source "${SHIP_ROOT}/commands/cmd_doctor.sh"
+        shift || true
+        cmd_doctor "$@"
         ;;
     clean)
         # shellcheck source=commands/cmd_clean.sh

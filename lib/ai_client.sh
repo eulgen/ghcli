@@ -423,3 +423,228 @@ except Exception:
         template_generate_proposals
     fi
 }
+
+# ------------------------------------------------------------------------------
+# Moteur d'Inférence IA Générique (Antigravity CLI / OpenAI-compatible REST API)
+# ------------------------------------------------------------------------------
+# Usage : ai_generate_text <system_prompt> <user_prompt> [max_tokens: 800]
+ai_generate_text() {
+    local sys_prompt="$1"
+    local user_prompt="$2"
+    local max_tokens="${3:-800}"
+
+    local provider
+    provider="$(ai_get_provider)"
+    local model
+    model="$(ai_get_model)"
+
+    # Mode Google Antigravity CLI (agy)
+    if [[ "$provider" == "antigravity" ]]; then
+        local agy_bin="agy"
+        if ! command -v "$agy_bin" &>/dev/null && [[ -x "${HOME}/.local/bin/agy" ]]; then
+            agy_bin="${HOME}/.local/bin/agy"
+        fi
+
+        if command -v "$agy_bin" &>/dev/null || [[ -x "$agy_bin" ]]; then
+            local full_prompt="${sys_prompt}
+
+Consigne utilisateur :
+${user_prompt}"
+            local res=""
+            if command -v timeout &>/dev/null; then
+                res="$(timeout 35 "$agy_bin" --model "$model" -p "$full_prompt" 2>/dev/null || true)"
+            else
+                res="$("$agy_bin" --model "$model" -p "$full_prompt" 2>/dev/null || true)"
+            fi
+            if [[ -n "$res" ]]; then
+                echo "$res" | sed '/<think>/,/<\/think>/d'
+                return 0
+            fi
+        fi
+    fi
+
+    # Mode API REST (OpenAI, Gemini, Groq, Mistral, DeepSeek, Ollama, Custom)
+    local api_key
+    api_key="$(ai_get_api_key)"
+    local endpoint
+    endpoint="$(ai_get_endpoint)"
+
+    if [[ -z "$api_key" && "$provider" != "ollama" ]]; then
+        return 1
+    fi
+
+    local payload
+    if command -v jq >/dev/null 2>&1; then
+        payload="$(jq -n \
+            --arg m "$model" \
+            --arg s "$sys_prompt" \
+            --arg u "$user_prompt" \
+            --argjson max "$max_tokens" \
+            '{
+                model: $m,
+                messages: [
+                    {role: "system", content: $s},
+                    {role: "user", content: $u}
+                ],
+                max_tokens: $max,
+                temperature: 0.4
+            }')"
+    elif command -v python3 >/dev/null 2>&1; then
+        payload="$(python3 -c '
+import sys, json
+m, s, u, max_t = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+print(json.dumps({
+    "model": m,
+    "messages": [
+        {"role": "system", "content": s},
+        {"role": "user", "content": u}
+    ],
+    "max_tokens": max_t,
+    "temperature": 0.4
+}))' "$model" "$sys_prompt" "$user_prompt" "$max_tokens" 2>/dev/null || true)"
+    else
+        return 1
+    fi
+
+    local auth_header=()
+    if [[ -n "$api_key" ]]; then
+        auth_header=(-H "Authorization: Bearer ${api_key}")
+    fi
+
+    local timeout=25
+    [[ "$provider" == "ollama" ]] && timeout=60
+
+    local resp
+    resp="$(curl -s -S --max-time "$timeout" -X POST "$endpoint" \
+        -H "Content-Type: application/json" \
+        "${auth_header[@]}" \
+        -d "$payload" 2>/dev/null || true)"
+
+    local content=""
+    if command -v jq >/dev/null 2>&1; then
+        content=$(echo "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+    elif command -v python3 >/dev/null 2>&1; then
+        content=$(echo "$resp" | python3 -c 'import sys, json; data=json.load(sys.stdin); print(data["choices"][0]["message"]["content"])' 2>/dev/null || true)
+    fi
+
+    if [[ -n "$content" ]]; then
+        echo "$content" | sed '/<think>/,/<\/think>/d'
+        return 0
+    fi
+
+    return 1
+}
+
+# ------------------------------------------------------------------------------
+# Générateur IA de Titre et Description de Pull Request
+# ------------------------------------------------------------------------------
+ai_generate_pr_description() {
+    local branch="$1"
+    local base_branch="$2"
+    local commit_logs="$3"
+    local diff_text="$4"
+
+    local sys_prompt="Tu es un ingénieur logiciel senior et reviewer Git expert. Ton rôle est de rédiger une Pull Request GitHub d'une qualité exemplaire en te basant sur l'historique des commits et le diff fourni.
+Format attendu :
+- Ligne 1 : Le titre de la PR, préfixé par un tag Conventional Commit clair (ex: feat(auth): add OAuth2 GitHub provider). Pas de markdown sur cette première ligne.
+- Ligne 2 : Vide.
+- Ligne 3 et suivantes : Le corps de la Pull Request au format Markdown avec les sections :
+  ## 📝 Contexte & Objectif
+  ## 🚀 Changements apportés
+  ## 🧪 Validation & Tests
+  ## 🔗 Références (si applicable)"
+
+    local user_prompt="Branche source : ${branch}
+Branche cible : ${base_branch}
+
+Historique des commits de la branche :
+${commit_logs:0:1500}
+
+Extrait du code modifié (diff) :
+${diff_text:0:3000}"
+
+    local output
+    output="$(ai_generate_text "$sys_prompt" "$user_prompt" 1200 || true)"
+
+    if [[ -z "$output" ]]; then
+        # Fallback local propre
+        local first_commit
+        first_commit="$(echo "$commit_logs" | head -n 1 | sed 's/^[a-f0-9]* //')"
+        [[ -z "$first_commit" ]] && first_commit="update branch ${branch}"
+        cat <<EOF
+${first_commit}
+
+## 📝 Contexte & Objectif
+Pull Request créée automatiquement via \`ship pr\`.
+
+## 🚀 Changements apportés
+${commit_logs}
+
+## 🧪 Validation & Tests
+- [ ] Tests unitaires vérifiés
+- [ ] Vérification manuelle effectuée
+EOF
+        return 0
+    fi
+
+    echo "$output"
+}
+
+# ------------------------------------------------------------------------------
+# Revue de Code IA Locale (ship review)
+# ------------------------------------------------------------------------------
+ai_review_diff() {
+    local diff_text="$1"
+
+    local sys_prompt="Tu es un Tech Lead exigeant et bienveillant. Analyse le diff Git suivant pour effectuer une revue de code avant commit ou merge.
+Sois direct, concis et actionnable.
+Structure ton retour avec ces rubriques Markdown :
+### 🛡️ Sécurité & Risques (fuites de secrets, injections, effets de bord critiques)
+### ⚡ Qualité & Performance (complexité inutile, edge cases non gérés, dette)
+### 💡 Suggestions d'amélioration & Tests recommandés
+Si le code est irréprochable, félicite brièvement le développeur et confirme que c'est prêt à être commité."
+
+    local user_prompt="Diff Git des modifications :
+${diff_text:0:4500}"
+
+    ai_generate_text "$sys_prompt" "$user_prompt" 1000
+}
+
+# ------------------------------------------------------------------------------
+# Explication Pédagogique de Modifications (ship explain)
+# ------------------------------------------------------------------------------
+ai_explain_changes() {
+    local context_info="$1"
+    local diff_or_log="$2"
+
+    local sys_prompt="Tu es un mentor développeur qui explique le code avec clarté, pédagogie et précision en français.
+Explique ce que font ces modifications Git en 3 à 5 points clés faciles à comprendre, suivis de l'impact principal sur le projet."
+
+    local user_prompt="Contexte : ${context_info}
+
+Modifications :
+${diff_or_log:0:4000}"
+
+    ai_generate_text "$sys_prompt" "$user_prompt" 800
+}
+
+# ------------------------------------------------------------------------------
+# Diagnostic d'Échec CI/CD (ship ci explain / fix)
+# ------------------------------------------------------------------------------
+ai_explain_ci_failure() {
+    local workflow_name="$1"
+    local error_log="$2"
+
+    local sys_prompt="Tu es un expert DevOps et CI/CD GitHub Actions. Analyse les logs d'erreurs d'un workflow CI qui a échoué.
+Donne :
+1. **La cause exacte du plantage** (erreur de syntaxe, test unitaire défaillant, dépendance manquante, timeout, lint...).
+2. **Le ou les fichiers concernés** avec la ligne si visible.
+3. **La commande ou le correctif exact** à exécuter en local pour résoudre le problème."
+
+    local user_prompt="Workflow concerné : ${workflow_name}
+
+Extrait des logs d'erreurs :
+${error_log:0:4000}"
+
+    ai_generate_text "$sys_prompt" "$user_prompt" 900
+}

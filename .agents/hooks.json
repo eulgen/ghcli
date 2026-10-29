@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./.agents/scripts/lint_bash.sh",
+            "command": "bash ./.agents/scripts/lint_bash.sh",
             "timeout": 15
           }
         ]
@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "./.agents/scripts/safety_guard.sh",
+            "command": "bash ./.agents/scripts/safety_guard.sh",
             "timeout": 10
           }
         ]

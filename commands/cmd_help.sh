@@ -66,9 +66,116 @@ show_specific_help() {
             ;;
         pr)
             ui_title "Aide : ship pr"
-            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Détecte le remote GitHub et génère le lien de Pull Request"
-            echo -e "         pour l'ouvrir dans votre navigateur ou via 'gh pr create'."
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Assistant complet de Pull Request avec génération IA du titre et de la description."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship pr create       # Analyse les commits, le diff et génère une PR complète"
+            echo -e "    ship pr list         # Liste les Pull Requests ouvertes sur GitHub"
+            echo -e "    ship pr web          # Ouvre l'interface GitHub dans votre navigateur"
             echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship pr"
+            ;;
+        issue)
+            ui_title "Aide : ship issue"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Intégration GitHub Issues pour un développement guidé par les tickets."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship issue list             # Sélecteur des issues GitHub ouvertes"
+            echo -e "    ship issue start [numéro]   # Crée et bascule sur la branche normalisée (ex: feat/42-mon-issue)"
+            echo -e "    ship issue create           # Crée une nouvelle issue depuis le terminal"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship issue start 42"
+            ;;
+        ci)
+            ui_title "Aide : ship ci"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Surveillance et diagnostic IA des workflows GitHub Actions."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship ci status       # Statut des derniers builds pour la branche"
+            echo -e "    ship ci watch        # Suivi en direct du build jusqu'à complétion"
+            echo -e "    ship ci explain      # Analyse IA des logs d'erreurs d'un workflow échoué avec correctif"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship ci explain"
+            ;;
+        review)
+            ui_title "Aide : ship review"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Revue de code locale et scanner de sécurité avant de commiter ou pousser."
+            echo -e "         • Détecte les fuites de secrets, clés d'API et résidus de debug (console.log...)."
+            echo -e "         • Génère une revue de code architecturale et qualitative via l'IA."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship review"
+            ;;
+        resolve)
+            ui_title "Aide : ship resolve"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Assistant interactif de résolution des conflits Git."
+            echo -e "         Guide fichier par fichier : ours (local), theirs (distant), éditeur ou fusion IA."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship resolve"
+            ;;
+        rescue)
+            ui_title "Aide : ship rescue"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Machine à remonter le temps Git basée sur le reflog."
+            echo -e "         Permet de retrouver et restaurer un commit perdu ou un état passé en toute sécurité."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship rescue"
+            ;;
+        switch)
+            ui_title "Aide : ship switch"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Changement fluide de branche avec sauvegarde automatique du travail"
+            echo -e "         en cours (auto-stash contextuel) et restauration automatique au retour."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship switch"
+            ;;
+        explain)
+            ui_title "Aide : ship explain"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Explication pédagogique en français clair du diff actuel ou d'un commit."
+            echo -e "  ${COLOR_BOLD}Exemples :${COLOR_RESET}"
+            echo -e "    ship explain          # Explique les modifications en cours dans l'arbre"
+            echo -e "    ship explain abc1234  # Explique l'impact d'un commit spécifique"
+            ;;
+        release)
+            ui_title "Aide : ship release"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Automatisation des releases SemVer (major/minor/patch),"
+            echo -e "         génération du changelog structuré, création du tag Git et release GitHub."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship release"
+            ;;
+        worktree|hotfix)
+            ui_title "Aide : ship worktree / ship hotfix"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gestion instantanée de répertoires de travail indépendants."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship worktree list           # Liste les worktrees actifs"
+            echo -e "    ship worktree add [branche]  # Crée un nouveau worktree"
+            echo -e "    ship hotfix <nom>            # Isole un correctif urgent depuis main dans un dossier temporaire"
+            echo -e "    ship worktree try <pr_num>   # Déploie et teste une PR dans un dossier isolé"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship hotfix fix-login"
+            ;;
+        standup|recap)
+            ui_title "Aide : ship standup"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Génère un compte-rendu synthétique de Daily Standup prêt pour Slack/Teams."
+            echo -e "  ${COLOR_BOLD}Options :${COLOR_RESET}"
+            echo -e "    ship standup                 # Synthèse depuis hier"
+            echo -e "    ship standup week            # Synthèse hebdomadaire (depuis lundi)"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship standup"
+            ;;
+        bisect)
+            ui_title "Aide : ship bisect"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Recherche dichotomique automatisée de bug + Diagnostic IA du commit fautif."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship bisect \"npm test\""
+            ;;
+        stack)
+            ui_title "Aide : ship stack"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gestion des branches empilées (Stacked PRs)."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship stack list              # Visualise l'arbre des branches dépendantes"
+            echo -e "    ship stack branch <nom>      # Empile une nouvelle branche sur la branche active"
+            echo -e "    ship stack sync              # Rebase en cascade toutes les branches de la stack"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship stack branch feat/step-2"
+            ;;
+        doc|gitignore)
+            ui_title "Aide : ship doc / ship gitignore"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Génération de documentation technique et .gitignore adapté."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship doc                     # Génère un diagramme Mermaid de l'architecture"
+            echo -e "    ship gitignore               # Détecte le stack et configure .gitignore"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship gitignore"
+            ;;
+        doctor|audit)
+            ui_title "Aide : ship doctor"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Checkup de santé et d'hygiène du dépôt Git."
+            echo -e "         Analyse la taille du .git, gros fichiers >10Mo, branches mortes et intégrité."
+            echo -e "  ${COLOR_BOLD}Option :${COLOR_RESET}"
+            echo -e "    ship doctor --fix            # Nettoie automatiquement les branches mortes et compacte le dépôt"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship doctor --fix"
             ;;
         clean)
             ui_title "Aide : ship clean"
@@ -125,7 +232,21 @@ cmd_help() {
     echo -e "  ${COLOR_CYAN}sync${COLOR_RESET}       Smart pull avec auto-stash et rebase (alias: ship pull)"
     echo -e "  ${COLOR_CYAN}undo${COLOR_RESET}       Annule le dernier commit sans perdre vos modifications"
     echo -e "  ${COLOR_CYAN}branch${COLOR_RESET}     Sélecteur et créateur interactif de branches Git"
-    echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Génère ou ouvre directement la Pull Request sur GitHub"
+    echo -e "  ${COLOR_CYAN}switch${COLOR_RESET}     Changement de branche avec auto-stash intelligent"
+    echo -e "  ${COLOR_CYAN}pr${COLOR_RESET}         Création assistée par IA et gestion des Pull Requests GitHub"
+    echo -e "  ${COLOR_CYAN}issue${COLOR_RESET}      Workflow de développement rattaché aux tickets GitHub"
+    echo -e "  ${COLOR_CYAN}ci${COLOR_RESET}         Surveillance des GitHub Actions et diagnostic IA des échecs"
+    echo -e "  ${COLOR_CYAN}review${COLOR_RESET}     Revue de code locale IA et scanner préventif de fuites"
+    echo -e "  ${COLOR_CYAN}resolve${COLOR_RESET}    Assistant de résolution interactif des conflits de fusion"
+    echo -e "  ${COLOR_CYAN}rescue${COLOR_RESET}     Machine à remonter le temps pour restaurer un état passé (reflog)"
+    echo -e "  ${COLOR_CYAN}explain${COLOR_RESET}    Explication pédagogique en français du diff ou d'un commit"
+    echo -e "  ${COLOR_CYAN}release${COLOR_RESET}    Automatisation des releases SemVer, changelog et publication"
+    echo -e "  ${COLOR_CYAN}worktree${COLOR_RESET}   Gestion de répertoires de travail isolés et hotfixes (alias: ship hotfix)"
+    echo -e "  ${COLOR_CYAN}standup${COLOR_RESET}    Génération du compte-rendu Daily Standup prêt pour Slack (alias: ship recap)"
+    echo -e "  ${COLOR_CYAN}bisect${COLOR_RESET}     Recherche de régression automatisée + explication IA du commit fautif"
+    echo -e "  ${COLOR_CYAN}stack${COLOR_RESET}      Gestion des branches empilées (Stacked PRs) et rebase en cascade"
+    echo -e "  ${COLOR_CYAN}doc${COLOR_RESET}        Générateur de schémas d'architecture Mermaid et .gitignore adapté"
+    echo -e "  ${COLOR_CYAN}doctor${COLOR_RESET}     Bilan de santé du dépôt, nettoyage des branches orphelines (alias: ship audit)"
     echo -e "  ${COLOR_CYAN}clean${COLOR_RESET}      Nettoie et supprime les branches locales déjà fusionnées"
     echo -e "  ${COLOR_CYAN}watch${COLOR_RESET}      Gère la surveillance continue en direct des modifications"
     echo -e "  ${COLOR_CYAN}config${COLOR_RESET}     Gère les paramètres de l'IA (fournisseur Antigravity/Gemini/OpenAI, modèle)"
