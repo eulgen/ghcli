@@ -6,14 +6,14 @@
 
 ## Fonctionnalités Principales & Super-Pouvoirs (v2.1.0)
 
-### 🤖 IA, Productivité & Documentation
+### IA, Productivité & Documentation
 * **`ship commit`** : Sélection interactive des fichiers, génération de 3 propositions de commit sémantiques par IA (Google Antigravity via `agy`, Gemini, OpenAI, Groq, Ollama...) avec 5 retries et fallback local Conventional Commits.
 * **`ship review`** : Contrôle qualité et sécurité avant commit ou push. Détecte les fuites de clés/tokens, résidus de debug (`console.log`, `debugger`, `print`) et fournit une revue architecturale IA de votre diff.
 * **`ship explain [ref]`** : Explication pédagogique et limpide en français de vos modifications locales ou d'un commit spécifique.
 * **`ship standup [yesterday|week]`** *(alias: `ship recap`)* : Génère un compte-rendu de Daily Standup structuré en Markdown prêt à copier sur Slack ou Teams.
 * **`ship doc [architecture|gitignore]`** : Analyse la structure de votre projet et génère des diagrammes **Mermaid** d'architecture valides ou configure automatiquement le `.gitignore` adapté aux technologies détectées.
 
-### 🐙 Intégration GitHub Directe & CI/CD
+### Intégration GitHub Directe & CI/CD
 * **`ship pr [create|list|web]`** : Assistant complet de Pull Request. Analyse vos commits et votre diff, génère le titre et la description structurée en Markdown via l'IA, et crée la PR directement sur GitHub ou via le navigateur.
 * **`ship issue [list|start|create]`** : Workflow de développement guidé par les tickets GitHub. Permet de choisir une issue et crée automatiquement la branche de travail normalisée (ex: `feat/42-mon-ticket`).
 * **`ship ci [status|watch|explain]`** : Surveillance en direct des workflows GitHub Actions. En cas d'échec d'un build, `ship ci explain` analyse les logs d'erreurs avec l'IA et formule le diagnostic et la commande exacte de correction.
