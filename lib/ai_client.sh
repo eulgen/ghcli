@@ -553,7 +553,6 @@ Règles strictes :
 - Ligne 3 et suivantes : Le corps de la Pull Request au format Markdown avec les sections :
   ## Contexte
   ## Changements apportés
-  ## Tests et validation
   ## Références"
 
     local user_prompt="Branche source : ${branch}
@@ -587,10 +586,6 @@ Pull Request initialisée via \`ship pr\`.
 
 ## Changements apportés
 ${formatted_commits}
-## Tests et validation
-- [ ] Tests unitaires vérifiés
-- [ ] Revue manuelle effectuée
-
 ## Références
 - Branche : \`${branch}\`
 EOF

@@ -146,8 +146,15 @@ pr_create() {
     pr_content="$(ai_generate_pr_description "$current_branch" "$base_branch" "$commit_subjects" "$diff_text")"
     ui_spinner_stop 0 "Pull Request prête"
 
-    # Nettoyage strict des éventuels résidus d'émojis ou de hashes de commit
+    # Nettoyage strict des éventuels résidus d'émojis, hashes et sections superflues
     pr_content="$(echo "$pr_content" | sed -E 's/[[:cntrl:]]\[[0-9;]*m//g' | tr -d '📝🚀🧪🔗💡⚡🛡️🐛🔧✨🔥🎉📦📌')"
+    # Supprimer la section Tests et validation si un modèle l'a quand même générée
+    pr_content="$(echo "$pr_content" | awk '
+        BEGIN { skip=0 }
+        /^##[[:space:]]+(Tests|Validation)/ { skip=1; next }
+        /^##[[:space:]]+/ && skip { skip=0 }
+        !skip { print }
+    ')"
 
     local pr_title
     pr_title="$(echo "$pr_content" | head -n 1 | sed -E 's/^[#[:space:]]+//')"
