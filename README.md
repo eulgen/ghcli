@@ -19,7 +19,7 @@
 * **`ship ci [status|watch|explain]`** : Surveillance en direct des workflows GitHub Actions. En cas d'échec d'un build, `ship ci explain` analyse les logs d'erreurs avec l'IA et formule le diagnostic et la commande exacte de correction.
 * **`ship release`** : Analyse automatique des commits SemVer, génération du `CHANGELOG.md`, création du tag Git et publication de la GitHub Release.
 
-### ⚡ Ergonomie Git, Worktrees & Enquêtes
+### Ergonomie Git, Worktrees & Enquêtes
 * **`ship hotfix <nom>`** & **`ship worktree`** : Ouvre instantanément un espace de travail isolé dans un dossier temporaire pour corriger un bug sur `main` sans toucher à vos fichiers ou votre branche en cours. Permet aussi de tester une PR en local sans risque (`ship worktree try <pr>`).
 * **`ship bisect <cmd_test>`** : Git bisect automatisé. Recherche le commit qui casse vos tests et l'IA vous explique la cause exacte du bug et le correctif à appliquer.
 * **`ship stack [branch|sync]`** : Empilement de petites branches/PRs interdépendantes (Stacked PRs) et synchronisation en cascade (rebase automatique).

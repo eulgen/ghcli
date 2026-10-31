@@ -113,17 +113,17 @@ cmd_release() {
 
     local release_notes="## Quoi de neuf dans ${proposed_tag} ?"$'\n\n'
     if [[ ${#feats[@]} -gt 0 ]]; then
-        release_notes+="### 🚀 Fonctionnalités"$'\n'
+        release_notes+="### Fonctionnalités"$'\n'
         for f in "${feats[@]}"; do release_notes+="${f}"$'\n'; done
         release_notes+=$'\n'
     fi
     if [[ ${#fixes[@]} -gt 0 ]]; then
-        release_notes+="### 🐛 Correctifs"$'\n'
+        release_notes+="### Correctifs"$'\n'
         for fx in "${fixes[@]}"; do release_notes+="${fx}"$'\n'; done
         release_notes+=$'\n'
     fi
     if [[ ${#others[@]} -gt 0 ]]; then
-        release_notes+="### 🔧 Autres améliorations"$'\n'
+        release_notes+="### Autres améliorations"$'\n'
         for o in "${others[@]}"; do release_notes+="${o}"$'\n'; done
         release_notes+=$'\n'
     fi

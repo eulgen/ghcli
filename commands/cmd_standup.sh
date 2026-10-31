@@ -61,13 +61,16 @@ Fichiers en cours de modification (staged/unstaged/untracked) : ${status_counts}
 
     ui_spinner_start "L'IA rédige votre compte-rendu de Daily Standup..."
     local sys_prompt="Tu es un assistant de productivité pour développeurs. Génère un compte-rendu de Daily Standup court, dynamique et prêt à être envoyé sur Slack ou Teams.
-Format obligatoire en Markdown :
+Règles strictes :
+- N'inclus AUCUN émoji.
+- N'inclus AUCUN hash de commit.
+Format en Markdown :
 **Réalisé récemment :**
-- [Puces synthétiques décrivant les tâches accomplies à partir des commits]
+- [Puces synthétiques décrivant les tâches accomplies]
 **En cours aujourd'hui :**
 - [Ce qui est en cours en se basant sur la branche active et les modifications]
 **Bloquants / Dépendances :**
-- Aucun (ou points d'attention)"
+- Aucun (ou points d'attention éventuels)"
 
     local report
     report="$(ai_generate_text "$sys_prompt" "$context_input" 600 || true)"

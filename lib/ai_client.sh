@@ -541,24 +541,26 @@ print(json.dumps({
 ai_generate_pr_description() {
     local branch="$1"
     local base_branch="$2"
-    local commit_logs="$3"
+    local commit_subjects="$3"
     local diff_text="$4"
 
-    local sys_prompt="Tu es un ingénieur logiciel senior et reviewer Git expert. Ton rôle est de rédiger une Pull Request GitHub d'une qualité exemplaire en te basant sur l'historique des commits et le diff fourni.
-Format attendu :
-- Ligne 1 : Le titre de la PR, préfixé par un tag Conventional Commit clair (ex: feat(auth): add OAuth2 GitHub provider). Pas de markdown sur cette première ligne.
+    local sys_prompt="Tu es un ingénieur logiciel senior et reviewer Git expert. Ton rôle est de rédiger une Pull Request GitHub claire, rigoureuse et professionnelle, basée sur les commits et le diff fournis.
+Règles strictes :
+- N'inclus AUCUN émoji dans l'ensemble de la réponse (ni dans le titre, ni dans les sections).
+- N'inclus AUCUN hash de commit (comme 'a1b2c3d'). Fais référence uniquement aux sujets et concepts techniques.
+- Ligne 1 : Le titre de la PR, préfixé par une convention Conventional Commits sobre (ex: feat(auth): add OAuth2 provider support). Pas de formatage markdown sur cette première ligne.
 - Ligne 2 : Vide.
 - Ligne 3 et suivantes : Le corps de la Pull Request au format Markdown avec les sections :
-  ## 📝 Contexte & Objectif
-  ## 🚀 Changements apportés
-  ## 🧪 Validation & Tests
-  ## 🔗 Références (si applicable)"
+  ## Contexte
+  ## Changements apportés
+  ## Tests et validation
+  ## Références"
 
     local user_prompt="Branche source : ${branch}
 Branche cible : ${base_branch}
 
-Historique des commits de la branche :
-${commit_logs:0:1500}
+Liste des modifications apportées :
+${commit_subjects:0:1500}
 
 Extrait du code modifié (diff) :
 ${diff_text:0:3000}"
@@ -567,22 +569,30 @@ ${diff_text:0:3000}"
     output="$(ai_generate_text "$sys_prompt" "$user_prompt" 1200 || true)"
 
     if [[ -z "$output" ]]; then
-        # Fallback local propre
-        local first_commit
-        first_commit="$(echo "$commit_logs" | head -n 1 | sed 's/^[a-f0-9]* //')"
-        [[ -z "$first_commit" ]] && first_commit="update branch ${branch}"
+        # Fallback local propre sans hash ni emoji
+        local first_subject
+        first_subject="$(echo "$commit_subjects" | head -n 1)"
+        [[ -z "$first_subject" ]] && first_subject="update branch ${branch}"
+
+        local formatted_commits=""
+        while IFS= read -r subj; do
+            [[ -n "$subj" ]] && formatted_commits+="- ${subj}"$'\n'
+        done <<< "$commit_subjects"
+
         cat <<EOF
-${first_commit}
+${first_subject}
 
-## 📝 Contexte & Objectif
-Pull Request créée automatiquement via \`ship pr\`.
+## Contexte
+Pull Request initialisée via \`ship pr\`.
 
-## 🚀 Changements apportés
-${commit_logs}
-
-## 🧪 Validation & Tests
+## Changements apportés
+${formatted_commits}
+## Tests et validation
 - [ ] Tests unitaires vérifiés
-- [ ] Vérification manuelle effectuée
+- [ ] Revue manuelle effectuée
+
+## Références
+- Branche : \`${branch}\`
 EOF
         return 0
     fi
@@ -597,12 +607,13 @@ ai_review_diff() {
     local diff_text="$1"
 
     local sys_prompt="Tu es un Tech Lead exigeant et bienveillant. Analyse le diff Git suivant pour effectuer une revue de code avant commit ou merge.
-Sois direct, concis et actionnable.
+Règles strictes :
+- N'inclus AUCUN émoji. Adopte un ton technique, précis et sobre.
 Structure ton retour avec ces rubriques Markdown :
-### 🛡️ Sécurité & Risques (fuites de secrets, injections, effets de bord critiques)
-### ⚡ Qualité & Performance (complexité inutile, edge cases non gérés, dette)
-### 💡 Suggestions d'amélioration & Tests recommandés
-Si le code est irréprochable, félicite brièvement le développeur et confirme que c'est prêt à être commité."
+### Sécurité et Risques (fuites d'identifiants, injections, régressions potentielles)
+### Qualité et Performance (complexité, cas limites non gérés, dette technique)
+### Suggestions d'amélioration et Tests
+Si le code est irréprochable, confirme sobrement que les changements sont prêts pour validation."
 
     local user_prompt="Diff Git des modifications :
 ${diff_text:0:4500}"
