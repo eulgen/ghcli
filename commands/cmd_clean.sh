@@ -4,9 +4,9 @@
 # Responsabilité : Détecte et supprime les branches locales devenues obsolètes.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 
 cmd_clean() {
     ui_title "Nettoyage des branches locales fusionnées (Clean)"

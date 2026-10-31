@@ -4,13 +4,13 @@
 # Responsabilité : Sélection des fichiers, génération IA/fallback, vidage tracker.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 # shellcheck source=lib/tracker.sh
-source "${GHCLI_ROOT}/lib/tracker.sh"
+source "${SHIP_ROOT}/lib/tracker.sh"
 # shellcheck source=lib/ai_client.sh
-source "${GHCLI_ROOT}/lib/ai_client.sh"
+source "${SHIP_ROOT}/lib/ai_client.sh"
 
 cmd_commit() {
     ui_title "Assistant de commit interactif"
@@ -33,56 +33,45 @@ cmd_commit() {
     fi
 
     local file_paths=()
-    local file_statuses=()
+    local file_display_items=()
 
     while IFS= read -r line; do
         [[ -z "$line" ]] && continue
         local status="${line:0:2}"
         local file="${line:3}"
-        file_statuses+=("$status")
         file_paths+=("$file")
+        file_display_items+=("${status}  ${file}")
     done <<< "$raw_changes"
 
-    # Si des fichiers non indexés existent, proposer la sélection
+    # Si des fichiers non indexés existent, proposer la sélection interactive
     if [[ ${#file_paths[@]} -gt 0 ]]; then
-        echo -e "${COLOR_BOLD}Fichiers modifiés détectés :${COLOR_RESET}"
-        for i in "${!file_paths[@]}"; do
-            local num=$((i + 1))
-            local st="${file_statuses[$i]}"
-            echo -e "  ${COLOR_CYAN}[${num}]${COLOR_RESET} ${COLOR_YELLOW}${st}${COLOR_RESET} ${file_paths[$i]}"
-        done
-        echo ""
+        local selected_indices_raw
+        if ! selected_indices_raw="$(ui_multi_select "Fichiers modifiés à indexer" "${file_display_items[@]}")"; then
+            ui_info "Opération annulée par l'utilisateur."
+            return 0
+        fi
 
-        local selection
-        selection="$(ui_prompt "Entrez les numéros à commiter (ex: 1,3) ou [a] pour tout commiter / [q] pour annuler" "a")"
+        local selected_indices=()
+        while IFS= read -r idx; do
+            [[ -n "$idx" ]] && selected_indices+=("$idx")
+        done <<< "$selected_indices_raw"
 
-        case "$selection" in
-            q|Q)
-                ui_info "Opération annulée par l'utilisateur."
-                return 0
-                ;;
-            a|A|all|ALL)
-                git_stage_all
-                ui_success "Tous les fichiers ont été indexés (git add -A)."
-                ;;
-            *)
-                local selected_files=()
-                IFS=',' read -ra ADDR <<< "$selection"
-                for item in "${ADDR[@]}"; do
-                    item="$(echo "$item" | tr -d ' ')"
-                    if [[ "$item" =~ ^[0-9]+$ ]] && (( item >= 1 && item <= ${#file_paths[@]} )); then
-                        selected_files+=("${file_paths[$((item - 1))]}")
-                    fi
-                done
+        if [[ ${#selected_indices[@]} -eq 0 ]] && ! git_has_staged; then
+            ui_warn "Aucun fichier sélectionné et aucun changement indexé."
+            return 0
+        fi
 
-                if [[ ${#selected_files[@]} -eq 0 ]]; then
-                    ui_error "Aucun fichier valide sélectionné."
-                    return 1
-                fi
-                git_stage_files "${selected_files[@]}"
-                ui_success "${#selected_files[@]} fichier(s) indexé(s)."
-                ;;
-        esac
+        if [[ ${#selected_indices[@]} -eq ${#file_paths[@]} ]]; then
+            git_stage_all
+            ui_success "Tous les fichiers ont été indexés (git add -A)."
+        elif [[ ${#selected_indices[@]} -gt 0 ]]; then
+            local to_stage=()
+            for idx in "${selected_indices[@]}"; do
+                to_stage+=("${file_paths[$idx]}")
+            done
+            git_stage_files "${to_stage[@]}"
+            ui_success "${#to_stage[@]} fichier(s) indexé(s)."
+        fi
     fi
 
     if ! git_has_staged; then
@@ -90,56 +79,53 @@ cmd_commit() {
         return 0
     fi
 
-    # Génération des 3 propositions (IA avec fallback local)
-    ui_title "Génération des messages de commit"
+    # Génération des 3 propositions (IA avec spinner dynamique)
+    ui_spinner_start "Analyse du diff et génération des propositions IA..."
     local proposals_raw
     proposals_raw="$(ai_generate_commit_proposals)"
+    ui_spinner_stop 0 "Propositions de commit prêtes"
 
     local proposals=()
     while IFS= read -r prop; do
         [[ -n "$prop" ]] && proposals+=("$prop")
     done <<< "$proposals_raw"
 
-    echo ""
-    echo -e "${COLOR_BOLD}Choisissez une proposition :${COLOR_RESET}"
-    for i in "${!proposals[@]}"; do
-        if [[ $i -lt 3 ]]; then
-            echo -e "  ${COLOR_CYAN}[$((i + 1))]${COLOR_RESET} ${proposals[$i]}"
-        fi
-    done
-    echo -e "  ${COLOR_CYAN}[4]${COLOR_RESET} Saisir manuellement mon propre message de commit"
-    echo -e "  ${COLOR_CYAN}[q]${COLOR_RESET} Annuler le commit"
-    echo ""
+    if [[ ${#proposals[@]} -eq 0 ]]; then
+        ui_warn "Impossible de générer des propositions automatiques."
+        proposals+=("chore: update project files")
+    fi
 
-    local choice
-    choice="$(ui_prompt "Votre choix (1-4)" "1")"
+    # Construction des options du menu fléché
+    local menu_options=()
+    for prop in "${proposals[@]}"; do
+        menu_options+=("$prop")
+    done
+    local manual_idx=${#menu_options[@]}
+    menu_options+=("[m] Saisir manuellement mon propre message")
+    local cancel_idx=${#menu_options[@]}
+    menu_options+=("[q] Annuler le commit")
+
+    echo ""
+    local choice_idx
+    if ! choice_idx="$(ui_menu_select "Sélectionnez votre message de commit :" "${menu_options[@]}")"; then
+        ui_info "Commit annulé. Les fichiers restent indexés."
+        return 0
+    fi
+
     local commit_message=""
 
-    case "$choice" in
-        1|2|3)
-            local idx=$((choice - 1))
-            if [[ $idx -lt ${#proposals[@]} ]]; then
-                commit_message="${proposals[$idx]}"
-            else
-                commit_message="${proposals[0]}"
-            fi
-            ;;
-        4)
-            commit_message="$(ui_prompt "Saisissez votre message de commit personnalisé")"
-            if [[ -z "$commit_message" ]]; then
-                ui_error "Message vide. Commit annulé."
-                return 1
-            fi
-            ;;
-        q|Q)
-            ui_info "Commit annulé. Les fichiers restent indexés."
-            return 0
-            ;;
-        *)
-            ui_warn "Choix invalide. Utilisation de la proposition 1."
-            commit_message="${proposals[0]}"
-            ;;
-    esac
+    if [[ "$choice_idx" -eq "$cancel_idx" ]]; then
+        ui_info "Commit annulé. Les fichiers restent indexés."
+        return 0
+    elif [[ "$choice_idx" -eq "$manual_idx" ]]; then
+        commit_message="$(ui_prompt "Saisissez votre message de commit personnalisé")"
+        if [[ -z "$commit_message" ]]; then
+            ui_error "Message vide. Commit annulé."
+            return 1
+        fi
+    else
+        commit_message="${menu_options[$choice_idx]}"
+    fi
 
     # Exécution du commit
     if git commit -m "$commit_message"; then
@@ -150,7 +136,7 @@ cmd_commit() {
         # Vidage automatique du fichier de suivi à la racine
         tracker_clear
 
-        ui_info "Pour envoyer vos modifications sur le serveur : 'ghcli push'"
+        ui_info "Pour envoyer vos modifications sur le serveur : 'ship push'"
     else
         ui_error "Échec du commit Git."
         return 1

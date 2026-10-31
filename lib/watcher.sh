@@ -4,13 +4,13 @@
 # Responsabilité : Démarrage, arrêt, statut et cycle de vie du watcher.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/tracker.sh
-source "${GHCLI_ROOT}/lib/tracker.sh"
+source "${SHIP_ROOT}/lib/tracker.sh"
 # shellcheck source=lib/ui.sh
-source "${GHCLI_ROOT}/lib/ui.sh"
+source "${SHIP_ROOT}/lib/ui.sh"
 
-WATCHER_PID_FILENAME=".ghcli_watcher.pid"
+WATCHER_PID_FILENAME=".ship_watcher.pid"
 
 watcher_pid_file() {
     local root_dir
@@ -23,7 +23,7 @@ watcher_get_pid() {
     pid_file="$(watcher_pid_file)"
     if [[ -f "$pid_file" ]]; then
         local pid
-        pid="$(cat "$pid_file" 2>/dev/null | tr -d ' ' || echo "")"
+        pid="$(tr -d ' ' < "$pid_file" 2>/dev/null || echo "")"
         if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
             echo "$pid"
             return 0
@@ -57,7 +57,7 @@ watcher_start() {
         return 0
     fi
 
-    local daemon_script="${GHCLI_ROOT}/lib/watcher_daemon.sh"
+    local daemon_script="${SHIP_ROOT}/lib/watcher_daemon.sh"
     if [[ ! -f "$daemon_script" ]]; then
         ui_error "Script du démon introuvable : ${daemon_script}"
         return 1
@@ -136,6 +136,6 @@ watcher_status() {
         fi
     else
         ui_warn "Le watcher est INACTIF."
-        echo "Pour lancer la surveillance : 'ghcli watch start' ou 'ghcli init'"
+        echo "Pour lancer la surveillance : 'ship watch start' ou 'ship init'"
     fi
 }

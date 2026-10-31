@@ -13,8 +13,8 @@ fi
 
 cd "$PROJECT_DIR" || exit 1
 
-PID_FILE="${PROJECT_DIR}/.ghcli_watcher.pid"
-LOG_FILE="${PROJECT_DIR}/.ghcli_changes.log"
+PID_FILE="${PROJECT_DIR}/.ship_watcher.pid"
+LOG_FILE="${PROJECT_DIR}/.ship_changes.log"
 
 echo "$$" > "$PID_FILE"
 
@@ -45,14 +45,14 @@ while true; do
         exit 0
     fi
 
-    # 3. Récupérer l'état des modifications
-    current_status="$(git status --short -uall 2>/dev/null || echo "")"
+    # 3. Récupérer l'état des modifications (déterministe via porcelain=v2)
+    current_status="$(git status --porcelain=v2 -uall 2>/dev/null || echo "")"
 
     if [[ "$current_status" != "$last_status" ]]; then
         if [[ -n "$current_status" ]]; then
             cat <<EOF > "$LOG_FILE"
 # ==============================================================================
-# ghcli - Journal de suivi des modifications en cours (En direct)
+# ship - Journal de suivi des modifications en cours (En direct)
 # Ce fichier est automatiquement mis à jour en temps réel par le watcher.
 # Il est automatiquement vidé après chaque commit réussi.
 # ==============================================================================
@@ -66,7 +66,7 @@ EOF
             if [[ ! -f "$LOG_FILE" ]] || ! grep -q "JOURNAL VIDÉ SUITE AU COMMIT" "$LOG_FILE" 2>/dev/null; then
                 cat <<EOF > "$LOG_FILE"
 # ==============================================================================
-# ghcli - Journal de suivi des modifications en cours
+# ship - Journal de suivi des modifications en cours
 # Ce fichier est automatiquement vidé après chaque commit réussi.
 # ==============================================================================
 [AUCUNE MODIFICATION] $(date '+%Y-%m-%d %H:%M:%S')
@@ -79,7 +79,7 @@ EOF
     # 4. Attente intelligente : inotifywait si disponible, sinon temporisation de 1.5s
     if command -v inotifywait >/dev/null 2>&1; then
         inotifywait -qq -t 2 -e modify,create,delete,move -r \
-            --exclude "(\.git|\.ghcli_changes\.log|\.ghcli_watcher\.pid)" \
+            --exclude "(\.git|\.ship_changes\.log|\.ship_watcher\.pid|\.ghcli_changes\.log|\.ghcli_watcher\.pid)" \
             "$PROJECT_DIR" 2>/dev/null || true
     else
         sleep 1.5

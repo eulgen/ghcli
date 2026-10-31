@@ -4,11 +4,11 @@
 # Responsabilité : Annule le dernier commit tout en conservant les fichiers modifiés.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 # shellcheck source=lib/tracker.sh
-source "${GHCLI_ROOT}/lib/tracker.sh"
+source "${SHIP_ROOT}/lib/tracker.sh"
 
 cmd_undo() {
     ui_title "Annulation du dernier commit (Undo)"
@@ -48,6 +48,6 @@ cmd_undo() {
     ui_success "Le commit a été annulé avec succès !"
     ui_info "Toutes les modifications sont conservées dans votre espace de travail (staged)."
     
-    # Mettre à jour le journal de modifications ghcli
+    # Mettre à jour le journal de modifications ship
     tracker_update_status
 }

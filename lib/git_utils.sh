@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# lib/git_utils.sh - Fonctions utilitaires Git
-# Responsabilité : Abstraction et wrappers fiables pour les commandes Git.
+# lib/git_utils.sh - Fonctions utilitaires Git (Optimisé Plumbing de bas niveau)
+# Responsabilité : Abstraction et wrappers haute-performance pour les requêtes Git.
 # ==============================================================================
+
+# Forcer l'indépendance de la locale pour garantir des sorties déterministes
+export LC_ALL=C
 
 git_is_repo() {
     git rev-parse --is-inside-work-tree >/dev/null 2>&1
@@ -18,13 +21,84 @@ git_current_branch() {
     fi
 }
 
-# Renvoie les fichiers modifiés / non suivis sous la forme : STATUT FICHIER
+# Parsing déterministe haute performance basé sur 'git status --porcelain=v2'
+# Renvoie les lignes au format : "XY chemin/du/fichier"
 git_get_changes_list() {
-    git status --porcelain -uall 2>/dev/null
+    while IFS= read -r line; do
+        [[ -z "$line" ]] && continue
+        local type="${line:0:1}"
+        case "$type" in
+            1)
+                # 1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>
+                local xy="${line:2:2}"
+                # Remplacer les points par des espaces pour la compatibilité conventionnelle
+                xy="${xy//./ }"
+                local path
+                path="$(echo "$line" | cut -d' ' -f9-)"
+                echo "${xy} ${path}"
+                ;;
+            2)
+                # 2 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <X><score> <path><tab><origPath>
+                local xy="${line:2:2}"
+                xy="${xy//./ }"
+                local path
+                path="$(echo "$line" | cut -d' ' -f10- | cut -f1)"
+                echo "${xy} ${path}"
+                ;;
+            u)
+                # u <XY> ... <path> (conflit de fusion)
+                local path
+                path="$(echo "$line" | cut -d' ' -f11-)"
+                echo "UU ${path}"
+                ;;
+            \?)
+                # ? <path> (non-suivi)
+                local path
+                path="$(echo "$line" | cut -d' ' -f2-)"
+                echo "?? ${path}"
+                ;;
+        esac
+    done < <(git status --porcelain=v2 -uall 2>/dev/null)
+}
+
+# Récupération en une seule passe des compteurs (staged unstaged untracked)
+git_get_counts() {
+    local staged=0 unstaged=0 untracked=0
+    while IFS= read -r line; do
+        [[ -z "$line" ]] && continue
+        local type="${line:0:1}"
+        case "$type" in
+            1|2)
+                local x="${line:2:1}"
+                local y="${line:3:1}"
+                [[ "$x" != "." ]] && staged=$((staged + 1))
+                [[ "$y" != "." ]] && unstaged=$((unstaged + 1))
+                ;;
+            u)
+                unstaged=$((unstaged + 1))
+                ;;
+            \?)
+                untracked=$((untracked + 1))
+                ;;
+        esac
+    done < <(git status --porcelain=v2 -uall 2>/dev/null)
+    echo "${staged} ${unstaged} ${untracked}"
 }
 
 git_has_staged() {
-    ! git diff --cached --quiet 2>/dev/null
+    if git rev-parse --verify HEAD >/dev/null 2>&1; then
+        ! git diff-index --cached --quiet HEAD -- 2>/dev/null
+    else
+        ! git diff --cached --quiet 2>/dev/null
+    fi
+}
+
+git_has_unstaged() {
+    ! git diff-files --quiet 2>/dev/null
+}
+
+git_has_untracked() {
+    [[ -n "$(git ls-files --others --exclude-standard 2>/dev/null | head -n 1)" ]]
 }
 
 git_stage_all() {
@@ -38,13 +112,56 @@ git_stage_files() {
     fi
 }
 
+# Diff indexé optimisé pour les LLM avec gestion stricte du budget de tokens
 git_get_cached_diff() {
-    git diff --cached
+    local max_lines="${1:-350}"
+    local exclusions=(
+        ":^*.lock"
+        ":^*lock.yaml"
+        ":^*lock.json"
+        ":^*.min.js"
+        ":^*.min.css"
+        ":^*.map"
+    )
+
+    if ! git_has_staged; then
+        echo ""
+        return 0
+    fi
+
+    local total_lines
+    total_lines="$(git diff --cached --unified=3 "${exclusions[@]}" 2>/dev/null | wc -l | tr -d ' ')"
+
+    if [[ "$total_lines" -gt "$max_lines" ]]; then
+        echo "# Résumé des modifications indexées :"
+        git diff --cached --stat "${exclusions[@]}" 2>/dev/null
+        echo ""
+        echo "# Extrait du patch (limité aux ${max_lines} premières lignes) :"
+        git diff --cached --unified=3 "${exclusions[@]}" 2>/dev/null | head -n "$max_lines"
+        echo ""
+        echo "# [... Diff tronqué pour préserver le budget de tokens. Total des lignes : ${total_lines} ...]"
+    else
+        git diff --cached --unified=3 "${exclusions[@]}" 2>/dev/null
+    fi
 }
 
 git_has_upstream() {
     local branch="$1"
     git rev-parse --verify --symbolic-full-name "${branch}@{u}" >/dev/null 2>&1
+}
+
+git_get_sync_status() {
+    local branch="$1"
+    local upstream
+    upstream="$(git rev-parse --abbrev-ref "${branch}@{u}" 2>/dev/null || true)"
+    if [[ -z "$upstream" ]]; then
+        echo "0 0"
+        return 0
+    fi
+    local ahead behind
+    ahead="$(git rev-list --count "${upstream}..${branch}" 2>/dev/null || echo 0)"
+    behind="$(git rev-list --count "${branch}..${upstream}" 2>/dev/null || echo 0)"
+    echo "${ahead} ${behind}"
 }
 
 git_remote_name() {
@@ -65,10 +182,8 @@ git_check_remote_ahead() {
         git fetch --quiet 2>/dev/null || true
         local behind
         behind="$(git rev-list --count "${branch}..${upstream}" 2>/dev/null || echo 0)"
-        if [[ "$behind" -gt 0 ]]; then
-            echo "$behind"
-            return 0
-        fi
+        echo "$behind"
+        return 0
     fi
     echo 0
 }

@@ -4,9 +4,9 @@
 # Responsabilité : Pull avec rebase et gestion automatique du stash.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/git_utils.sh
-source "${GHCLI_ROOT}/lib/git_utils.sh"
+source "${SHIP_ROOT}/lib/git_utils.sh"
 
 cmd_sync() {
     ui_title "Synchronisation de la branche (Smart Pull)"
@@ -33,7 +33,7 @@ cmd_sync() {
     if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
         has_local_changes=1
         ui_warn "Modifications locales détectées. Sauvegarde temporaire avec 'git stash'..."
-        git stash push -u -m "ghcli-sync-autostash-$(date +%s)"
+        git stash push -u -m "ship-sync-autostash-$(date +%s)"
     fi
 
     ui_info "Récupération et réalignement avec 'git pull --rebase'..."

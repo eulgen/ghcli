@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# bin/ship - Point d'entrée principal du CLI Git/GitHub 'ship'
+# Responsabilité : Résolution du chemin, routage des commandes, aide principale.
+# ==============================================================================
+
+set -euo pipefail
+
+VERSION="2.1.0"
+
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -h "$SOURCE" ]]; do
+    DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SHIP_ROOT="$(cd -P "$(dirname "$SOURCE")/.." >/dev/null 2>&1 && pwd)"
+
+export SHIP_ROOT
+export GHCLI_ROOT="$SHIP_ROOT" # Rétrocompatibilité
+
+# shellcheck source=lib/ui.sh
+source "${SHIP_ROOT}/lib/ui.sh"
+# shellcheck source=lib/config.sh
+source "${SHIP_ROOT}/lib/config.sh"
+
+cmd="${1:-}"
+
+case "$cmd" in
+    global|--global|install)
+        # shellcheck source=commands/cmd_global.sh
+        source "${SHIP_ROOT}/commands/cmd_global.sh"
+        shift || true
+        cmd_global "$@"
+        ;;
+    init)
+        # shellcheck source=commands/cmd_init.sh
+        source "${SHIP_ROOT}/commands/cmd_init.sh"
+        shift || true
+        cmd_init "$@"
+        ;;
+    commit)
+        # shellcheck source=commands/cmd_commit.sh
+        source "${SHIP_ROOT}/commands/cmd_commit.sh"
+        shift || true
+        cmd_commit "$@"
+        ;;
+    push)
+        # shellcheck source=commands/cmd_push.sh
+        source "${SHIP_ROOT}/commands/cmd_push.sh"
+        shift || true
+        cmd_push "$@"
+        ;;
+    status)
+        # shellcheck source=commands/cmd_status.sh
+        source "${SHIP_ROOT}/commands/cmd_status.sh"
+        shift || true
+        cmd_status "$@"
+        ;;
+    sync|pull)
+        # shellcheck source=commands/cmd_sync.sh
+        source "${SHIP_ROOT}/commands/cmd_sync.sh"
+        shift || true
+        cmd_sync "$@"
+        ;;
+    undo)
+        # shellcheck source=commands/cmd_undo.sh
+        source "${SHIP_ROOT}/commands/cmd_undo.sh"
+        shift || true
+        cmd_undo "$@"
+        ;;
+    branch)
+        # shellcheck source=commands/cmd_branch.sh
+        source "${SHIP_ROOT}/commands/cmd_branch.sh"
+        shift || true
+        cmd_branch "$@"
+        ;;
+    pr)
+        # shellcheck source=commands/cmd_pr.sh
+        source "${SHIP_ROOT}/commands/cmd_pr.sh"
+        shift || true
+        cmd_pr "$@"
+        ;;
+    issue)
+        # shellcheck source=commands/cmd_issue.sh
+        source "${SHIP_ROOT}/commands/cmd_issue.sh"
+        shift || true
+        cmd_issue "$@"
+        ;;
+    ci)
+        # shellcheck source=commands/cmd_ci.sh
+        source "${SHIP_ROOT}/commands/cmd_ci.sh"
+        shift || true
+        cmd_ci "$@"
+        ;;
+    review)
+        # shellcheck source=commands/cmd_review.sh
+        source "${SHIP_ROOT}/commands/cmd_review.sh"
+        shift || true
+        cmd_review "$@"
+        ;;
+    resolve)
+        # shellcheck source=commands/cmd_resolve.sh
+        source "${SHIP_ROOT}/commands/cmd_resolve.sh"
+        shift || true
+        cmd_resolve "$@"
+        ;;
+    rescue)
+        # shellcheck source=commands/cmd_rescue.sh
+        source "${SHIP_ROOT}/commands/cmd_rescue.sh"
+        shift || true
+        cmd_rescue "$@"
+        ;;
+    switch)
+        # shellcheck source=commands/cmd_switch.sh
+        source "${SHIP_ROOT}/commands/cmd_switch.sh"
+        shift || true
+        cmd_switch "$@"
+        ;;
+    explain)
+        # shellcheck source=commands/cmd_explain.sh
+        source "${SHIP_ROOT}/commands/cmd_explain.sh"
+        shift || true
+        cmd_explain "$@"
+        ;;
+    release)
+        # shellcheck source=commands/cmd_release.sh
+        source "${SHIP_ROOT}/commands/cmd_release.sh"
+        shift || true
+        cmd_release "$@"
+        ;;
+    worktree)
+        # shellcheck source=commands/cmd_worktree.sh
+        source "${SHIP_ROOT}/commands/cmd_worktree.sh"
+        shift || true
+        cmd_worktree "$@"
+        ;;
+    hotfix)
+        # shellcheck source=commands/cmd_worktree.sh
+        source "${SHIP_ROOT}/commands/cmd_worktree.sh"
+        shift || true
+        cmd_hotfix "$@"
+        ;;
+    standup|recap)
+        # shellcheck source=commands/cmd_standup.sh
+        source "${SHIP_ROOT}/commands/cmd_standup.sh"
+        shift || true
+        cmd_standup "$@"
+        ;;
+    bisect)
+        # shellcheck source=commands/cmd_bisect.sh
+        source "${SHIP_ROOT}/commands/cmd_bisect.sh"
+        shift || true
+        cmd_bisect "$@"
+        ;;
+    stack)
+        # shellcheck source=commands/cmd_stack.sh
+        source "${SHIP_ROOT}/commands/cmd_stack.sh"
+        shift || true
+        cmd_stack "$@"
+        ;;
+    doc)
+        # shellcheck source=commands/cmd_doc.sh
+        source "${SHIP_ROOT}/commands/cmd_doc.sh"
+        shift || true
+        cmd_doc "$@"
+        ;;
+    gitignore)
+        # shellcheck source=commands/cmd_doc.sh
+        source "${SHIP_ROOT}/commands/cmd_doc.sh"
+        shift || true
+        cmd_gitignore "$@"
+        ;;
+    doctor|audit)
+        # shellcheck source=commands/cmd_doctor.sh
+        source "${SHIP_ROOT}/commands/cmd_doctor.sh"
+        shift || true
+        cmd_doctor "$@"
+        ;;
+    clean)
+        # shellcheck source=commands/cmd_clean.sh
+        source "${SHIP_ROOT}/commands/cmd_clean.sh"
+        shift || true
+        cmd_clean "$@"
+        ;;
+    watch)
+        # shellcheck source=commands/cmd_watch.sh
+        source "${SHIP_ROOT}/commands/cmd_watch.sh"
+        shift || true
+        cmd_watch "$@"
+        ;;
+    config)
+        # shellcheck source=commands/cmd_config.sh
+        source "${SHIP_ROOT}/commands/cmd_config.sh"
+        shift || true
+        cmd_config "$@"
+        ;;
+    -v|--version|version)
+        echo "ship version ${VERSION}"
+        ;;
+    -h|--help|help|"")
+        # shellcheck source=commands/cmd_help.sh
+        source "${SHIP_ROOT}/commands/cmd_help.sh"
+        shift || true
+        cmd_help "$@"
+        ;;
+    *)
+        ui_error "Commande inconnue : '$cmd'"
+        echo ""
+        echo "Exécutez 'ship --help' pour voir les commandes disponibles."
+        exit 1
+        ;;
+esac

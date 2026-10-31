@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# commands/cmd_init.sh - Initialisation de ghcli dans un projet
+# commands/cmd_init.sh - Initialisation de ship dans un projet
 # Responsabilité : Initialiser Git si nécessaire, créer le journal de suivi.
 # ==============================================================================
 
-GHCLI_ROOT="${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}"
+SHIP_ROOT="${SHIP_ROOT:-${GHCLI_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)}}"
 # shellcheck source=lib/tracker.sh
-source "${GHCLI_ROOT}/lib/tracker.sh"
+source "${SHIP_ROOT}/lib/tracker.sh"
 # shellcheck source=lib/watcher.sh
-source "${GHCLI_ROOT}/lib/watcher.sh"
+source "${SHIP_ROOT}/lib/watcher.sh"
 
 cmd_init() {
-    ui_title "Initialisation de ghcli dans le projet"
+    ui_title "Initialisation de ship dans le projet"
 
     # Vérification de la présence d'un dépôt Git
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -20,7 +20,7 @@ cmd_init() {
             git init
             ui_success "Dépôt Git initialisé avec succès."
         else
-            ui_error "ghcli nécessite un dépôt Git valide pour fonctionner."
+            ui_error "ship nécessite un dépôt Git valide pour fonctionner."
             return 1
         fi
     fi
@@ -42,5 +42,5 @@ cmd_init() {
     watcher_start
 
     ui_divider
-    ui_success "Initialisation terminée ! Vous pouvez maintenant modifier vos fichiers et utiliser 'ghcli commit'."
+    ui_success "Initialisation terminée ! Vous pouvez maintenant modifier vos fichiers et utiliser 'ship commit'."
 }
