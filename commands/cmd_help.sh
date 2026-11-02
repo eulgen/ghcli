@@ -123,6 +123,25 @@ show_specific_help() {
             echo -e "    ship explain          # Explique les modifications en cours dans l'arbre"
             echo -e "    ship explain abc1234  # Explique l'impact d'un commit spécifique"
             ;;
+        tag)
+            ui_title "Aide : ship tag"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Système complet de gestion, reconnaissance et suggestion automatique de tags."
+            echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
+            echo -e "    ship tag list                # Explorateur interactif des tags existants"
+            echo -e "    ship tag suggest             # Reconnaît le schéma et suggère le prochain tag avec l'IA"
+            echo -e "    ship tag create [nom]        # Crée un tag léger ou annoté manuellement"
+            echo -e "    ship tag push [nom]          # Pousse un ou tous les tags vers le serveur distant"
+            echo -e "    ship tag delete [nom]        # Supprime un tag localement et sur le serveur"
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship tag suggest"
+            ;;
+        repo)
+            ui_title "Aide : ship repo"
+            echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Crée un nouveau repository sur GitHub et le relie au projet local."
+            echo -e "         • Analyse le projet via l'IA pour suggérer le nom et la description adaptés."
+            echo -e "         • Permet la saisie ou modification manuelle avant création."
+            echo -e "         • Configure automatiquement le remote 'origin' et propose le premier push."
+            echo -e "  ${COLOR_BOLD}Exemple :${COLOR_RESET} ship repo"
+            ;;
         release)
             ui_title "Aide : ship release"
             echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Automatisation des releases SemVer (major/minor/patch),"
@@ -241,6 +260,8 @@ cmd_help() {
     echo -e "  ${COLOR_CYAN}rescue${COLOR_RESET}     Machine à remonter le temps pour restaurer un état passé (reflog)"
     echo -e "  ${COLOR_CYAN}explain${COLOR_RESET}    Explication pédagogique en français du diff ou d'un commit"
     echo -e "  ${COLOR_CYAN}release${COLOR_RESET}    Automatisation des releases SemVer, changelog et publication"
+    echo -e "  ${COLOR_CYAN}tag${COLOR_RESET}        Reconnaissance automatique et suggestion intelligente de tags Git"
+    echo -e "  ${COLOR_CYAN}repo${COLOR_RESET}       Création de repository GitHub assistée par IA et liaison automatique"
     echo -e "  ${COLOR_CYAN}worktree${COLOR_RESET}   Gestion de répertoires de travail isolés et hotfixes (alias: ship hotfix)"
     echo -e "  ${COLOR_CYAN}standup${COLOR_RESET}    Génération du compte-rendu Daily Standup prêt pour Slack (alias: ship recap)"
     echo -e "  ${COLOR_CYAN}bisect${COLOR_RESET}     Recherche de régression automatisée + explication IA du commit fautif"

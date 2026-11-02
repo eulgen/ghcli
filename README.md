@@ -14,10 +14,12 @@
 * **`ship doc [architecture|gitignore]`** : Analyse la structure de votre projet et génère des diagrammes **Mermaid** d'architecture valides ou configure automatiquement le `.gitignore` adapté aux technologies détectées.
 
 ### Intégration GitHub Directe & CI/CD
+* **`ship repo [create]`** : Création d'un repository sur GitHub assistée par IA (suggestion intelligente du nom et de la description, ou saisie manuelle), choix de visibilité, configuration automatique de `origin` et proposition de premier push.
 * **`ship pr [create|list|web]`** : Assistant complet de Pull Request. Analyse vos commits et votre diff, génère le titre et la description structurée en Markdown via l'IA, et crée la PR directement sur GitHub ou via le navigateur.
 * **`ship issue [list|start|create]`** : Workflow de développement guidé par les tickets GitHub. Permet de choisir une issue et crée automatiquement la branche de travail normalisée (ex: `feat/42-mon-ticket`).
 * **`ship ci [status|watch|explain]`** : Surveillance en direct des workflows GitHub Actions. En cas d'échec d'un build, `ship ci explain` analyse les logs d'erreurs avec l'IA et formule le diagnostic et la commande exacte de correction.
 * **`ship release`** : Analyse automatique des commits SemVer, génération du `CHANGELOG.md`, création du tag Git et publication de la GitHub Release.
+* **`ship tag [suggest|list|push|create|delete]`** : Reconnaissance automatique du schéma de versionnement, suggestion intelligente du prochain tag par IA avec annotation, listing interactif et synchronisation distante en un clic.
 
 ### Ergonomie Git, Worktrees & Enquêtes
 * **`ship hotfix <nom>`** & **`ship worktree`** : Ouvre instantanément un espace de travail isolé dans un dossier temporaire pour corriger un bug sur `main` sans toucher à vos fichiers ou votre branche en cours. Permet aussi de tester une PR en local sans risque (`ship worktree try <pr>`).

@@ -123,6 +123,18 @@ case "$cmd" in
         shift || true
         cmd_explain "$@"
         ;;
+    tag)
+        # shellcheck source=commands/cmd_tag.sh
+        source "${SHIP_ROOT}/commands/cmd_tag.sh"
+        shift || true
+        cmd_tag "$@"
+        ;;
+    repo)
+        # shellcheck source=commands/cmd_repo.sh
+        source "${SHIP_ROOT}/commands/cmd_repo.sh"
+        shift || true
+        cmd_repo "$@"
+        ;;
     release)
         # shellcheck source=commands/cmd_release.sh
         source "${SHIP_ROOT}/commands/cmd_release.sh"
