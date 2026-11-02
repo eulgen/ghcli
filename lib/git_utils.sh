@@ -187,3 +187,62 @@ git_check_remote_ahead() {
     fi
     echo 0
 }
+
+# ------------------------------------------------------------------------------
+# Helpers Dédiés aux Tags (Plumbing & Performance)
+# ------------------------------------------------------------------------------
+
+# Récupère le dernier tag reachable ou le plus récent
+git_get_latest_tag() {
+    local tag
+    tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+    if [[ -z "$tag" ]]; then
+        # Fallback sur le tag le plus récent dans le reflog des tags
+        tag="$(git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' refs/tags 2>/dev/null || true)"
+    fi
+    echo "$tag"
+}
+
+# Liste des tags avec date relative et sujet (format: tag|relative_date|subject)
+git_get_tags_list() {
+    local limit="${1:-20}"
+    git for-each-ref --sort=-creatordate --count="$limit" \
+        --format='%(refname:short)|%(creatordate:relative)|%(subject)' refs/tags 2>/dev/null || true
+}
+
+# Nombre de tags existants
+git_get_tags_count() {
+    git for-each-ref --format='%(refname:short)' refs/tags 2>/dev/null | wc -l | tr -d ' '
+}
+
+# Liste des commits depuis un tag (ou depuis le début si aucun tag)
+git_commits_since_tag() {
+    local tag="$1"
+    if [[ -n "$tag" ]] && git rev-parse --verify "refs/tags/${tag}" >/dev/null 2>&1; then
+        git log "${tag}..HEAD" --pretty=format:"%s" 2>/dev/null || true
+    else
+        git log -30 --pretty=format:"%s" 2>/dev/null || true
+    fi
+}
+
+# Détecte le schéma de versionnement utilisé dans le repo
+# Retourne : "v-prefix" (ex: v1.0.0), "raw-semver" (ex: 1.0.0), ou "calver" (ex: 2026.11)
+git_detect_tag_scheme() {
+    local last_tag
+    last_tag="$(git_get_latest_tag)"
+    if [[ -z "$last_tag" ]]; then
+        echo "v-prefix"
+        return 0
+    fi
+
+    if [[ "$last_tag" =~ ^v[0-9]+\.[0-9]+ ]]; then
+        echo "v-prefix"
+    elif [[ "$last_tag" =~ ^[0-9]{4}\.[0-9]{2} ]]; then
+        echo "calver"
+    elif [[ "$last_tag" =~ ^[0-9]+\.[0-9]+ ]]; then
+        echo "raw-semver"
+    else
+        echo "v-prefix"
+    fi
+}
+

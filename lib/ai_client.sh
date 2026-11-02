@@ -654,3 +654,51 @@ ${error_log:0:4000}"
 
     ai_generate_text "$sys_prompt" "$user_prompt" 900
 }
+
+# ------------------------------------------------------------------------------
+# Générateur de Nom et Description de Repository GitHub
+# ------------------------------------------------------------------------------
+ai_generate_repo_metadata() {
+    local project_files="$1"
+    local sample_content="$2"
+
+    local sys_prompt="Tu es un architecte logiciel expert. Analyse les fichiers d'un projet et suggère un nom de dépôt GitHub et une description professionnelle.
+Règles strictes :
+- N'inclus AUCUN émoji.
+- Ligne 1 : Uniquement le nom du dépôt au format slug valide (ex: auth-service, dev-portal, image-resizer), en minuscules, tirets comme séparateurs. Pas d'espaces, pas de ponctuation superflue.
+- Ligne 2 : Une description claire, professionnelle et concise d'une seule phrase (maximum 120 caractères)."
+
+    local user_prompt="Fichiers du projet :
+${project_files:0:1500}
+
+Extrait du code ou readme :
+${sample_content:0:2500}"
+
+    ai_generate_text "$sys_prompt" "$user_prompt" 200
+}
+
+# ------------------------------------------------------------------------------
+# Suggestion Intelligente de Tag Git & Message d'Annotation
+# ------------------------------------------------------------------------------
+ai_suggest_next_tags() {
+    local last_tag="$1"
+    local scheme="$2"
+    local commits_log="$3"
+
+    local sys_prompt="Tu es un ingénieur release manager senior et expert SemVer. Ton rôle est d'analyser les commits récents depuis le dernier tag et de recommander le prochain tag Git ainsi qu'une annotation concise.
+Règles strictes :
+- N'inclus AUCUN émoji.
+- Ligne 1 : Le tag recommandé (ex: v1.3.0 ou 1.3.0 selon le schéma demandé).
+- Ligne 2 : Une annotation concise d'une seule ligne résumant la release (max 80 caractères).
+- Ligne 3 : Un tag alternatif (ex: version patch de secours ou pre-release candidate comme v1.3.0-rc.1)."
+
+    local user_prompt="Dernier tag connu : ${last_tag:-aucun}
+Schéma de tag du projet : ${scheme}
+
+Commits réalisés depuis le dernier tag :
+${commits_log:0:2000}"
+
+    ai_generate_text "$sys_prompt" "$user_prompt" 250
+}
+
+

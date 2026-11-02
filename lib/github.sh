@@ -290,3 +290,41 @@ github_create_release() {
     github_api_request POST "repos/${slug}/releases" "$payload"
 }
 
+# Création d'un repository GitHub
+# Usage : github_create_repo <name> <description> <visibility: public|private>
+github_create_repo() {
+    local name="$1"
+    local description="$2"
+    local visibility="${3:-public}"
+    local is_private=false
+    [[ "$visibility" == "private" ]] && is_private=true
+
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+        local gh_visibility="--public"
+        [[ "$is_private" == true ]] && gh_visibility="--private"
+        local gh_args=(repo create "$name" "$gh_visibility" --source=. --remote=origin)
+        if [[ -n "$description" ]]; then
+            gh_args+=(--description "$description")
+        fi
+        gh "${gh_args[@]}" 2>/dev/null && return 0
+    fi
+
+    # Fallback API REST GitHub (/user/repos)
+    local payload
+    if command -v jq >/dev/null 2>&1; then
+        payload="$(jq -n \
+            --arg n "$name" \
+            --arg d "$description" \
+            --argjson p "$is_private" \
+            '{name: $n, description: $d, private: $p, auto_init: false}')"
+    else
+        local esc_name esc_desc
+        esc_name="$(echo "$name" | sed 's/"/\\"/g')"
+        esc_desc="$(echo "$description" | sed 's/"/\\"/g' | tr '\n' ' ')"
+        payload="{\"name\": \"$esc_name\", \"description\": \"$esc_desc\", \"private\": $is_private, \"auto_init\": false}"
+    fi
+
+    github_api_request POST "user/repos" "$payload"
+}
+
+
