@@ -692,7 +692,7 @@ Règles strictes :
 - Ligne 2 : Une annotation concise d'une seule ligne résumant la release (max 80 caractères).
 - Ligne 3 : Un tag alternatif (ex: version patch de secours ou pre-release candidate comme v1.3.0-rc.1)."
 
-    local user_prompt="Dernier tag connu : ${last_tag:-aucun (première version)}
+    local user_prompt="Dernier tag connu : ${last_tag:-aucun}
 Schéma de tag du projet : ${scheme}
 
 Commits réalisés depuis le dernier tag :

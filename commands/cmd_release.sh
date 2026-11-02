@@ -56,12 +56,14 @@ cmd_release() {
     local bump="patch"
     local has_feat=0
     local has_breaking=0
+    local re_breaking='(BREAKING[[:space:]]CHANGE|!:)'
+    local re_feat='^[a-f0-9]+[[:space:]]+feat'
 
     for c in "${commits[@]}"; do
-        if [[ "$c" =~ (BREAKING[[:space:]]CHANGE|!:) ]]; then
+        if [[ "$c" =~ $re_breaking ]]; then
             has_breaking=1
             break
-        elif [[ "$c" =~ ^[a-f0-9]+[[:space:]]+feat ]]; then
+        elif [[ "$c" =~ $re_feat ]]; then
             has_feat=1
         fi
     done

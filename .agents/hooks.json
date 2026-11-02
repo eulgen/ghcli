@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ./.agents/scripts/safety_guard.sh",
+            "command": "bash /home/eulgen/Documents/Projects/ghcli/.agents/scripts/safety_guard.sh",
             "timeout": 10
           }
         ]

@@ -14,14 +14,16 @@ source "${SHIP_ROOT}/lib/ui.sh"
 
 parse_semver() {
     local v="${1#v}"
-    # Retire d'éventuels suffixes (-beta, -rc)
     local core="${v%%-*}"
     local major=0 minor=0 patch=0
-    if [[ "$core" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+    local re_full='^([0-9]+)\.([0-9]+)\.([0-9]+)'
+    local re_short='^([0-9]+)\.([0-9]+)'
+
+    if [[ "$core" =~ $re_full ]]; then
         major="${BASH_REMATCH[1]}"
         minor="${BASH_REMATCH[2]}"
         patch="${BASH_REMATCH[3]}"
-    elif [[ "$core" =~ ^([0-9]+)\.([0-9]+) ]]; then
+    elif [[ "$core" =~ $re_short ]]; then
         major="${BASH_REMATCH[1]}"
         minor="${BASH_REMATCH[2]}"
         patch=0
@@ -39,12 +41,15 @@ compute_next_semver() {
     local has_feat=0
     local has_breaking=0
 
+    local re_breaking='(BREAKING[[:space:]]CHANGE|!:)'
+    local re_feat='^feat(\([a-zA-Z0-9_-]+\))?:'
+
     while IFS= read -r c; do
         [[ -z "$c" ]] && continue
-        if [[ "$c" =~ (BREAKING[[:space:]]CHANGE|!:) ]]; then
+        if [[ "$c" =~ $re_breaking ]]; then
             has_breaking=1
             break
-        elif [[ "$c" =~ ^feat(\([a-zA-Z0-9_-]+\))?: ]]; then
+        elif [[ "$c" =~ $re_feat ]]; then
             has_feat=1
         fi
     done <<< "$commits"
@@ -86,14 +91,19 @@ tag_render_card() {
         b_tl="+" b_tr="+" b_bl="+" b_br="+" b_v="|" b_h="-"
     fi
 
+    local display_last="$last_tag"
+    [[ -z "$display_last" ]] && display_last="Aucun - premiere version"
+
     echo ""
-    echo -e "${COLOR_CYAN}${b_tl}${b_h}${b_h} [Analyse & Reconnaissance des Tags] $(printf "${b_h}%.0s" $(seq 1 20))${b_tr}${COLOR_RESET}"
-    echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Dernier tag détecté :${COLOR_RESET} ${COLOR_YELLOW}${last_tag:-Aucun (première version)}${COLOR_RESET}"
+    echo -e "${COLOR_CYAN}${b_tl}${b_h}${b_h} [Analyse et Reconnaissance des Tags] $(printf "${b_h}%.0s" $(seq 1 19))${b_tr}${COLOR_RESET}"
+    echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Dernier tag détecté :${COLOR_RESET} ${COLOR_YELLOW}${display_last}${COLOR_RESET}"
     echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Schéma détecté      :${COLOR_RESET} ${COLOR_BLUE}${scheme}${COLOR_RESET}"
     echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Commits en attente  :${COLOR_RESET} ${COLOR_MAGENTA}${pending_count} commit(s)${COLOR_RESET}"
     echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}"
     echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Prochain tag suggéré:${COLOR_RESET} ${COLOR_GREEN}${COLOR_BOLD}${suggested_tag}${COLOR_RESET}"
-    [[ -n "$annotation" ]] && echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Annotation          :${COLOR_RESET} ${COLOR_GRAY}${annotation}${COLOR_RESET}"
+    if [[ -n "$annotation" ]]; then
+        echo -e "${COLOR_CYAN}${b_v}${COLOR_RESET}  ${COLOR_BOLD}Annotation          :${COLOR_RESET} ${COLOR_GRAY}${annotation}${COLOR_RESET}"
+    fi
     echo -e "${COLOR_CYAN}${b_bl}$(printf "${b_h}%.0s" $(seq 1 60))${b_br}${COLOR_RESET}"
     echo ""
 }
@@ -110,7 +120,7 @@ tag_list() {
     total_count="$(git_get_tags_count)"
 
     if [[ "$total_count" -eq 0 ]]; then
-        ui_info "Aucun tag n'est encore créé sur ce dépôt."
+        ui_info "Aucun tag créé sur ce dépôt."
         echo -e "  ${COLOR_GRAY}Créez votre premier tag avec :${COLOR_RESET} ${COLOR_CYAN}ship tag suggest${COLOR_RESET} ou ${COLOR_CYAN}ship tag create${COLOR_RESET}"
         return 0
     fi
@@ -136,8 +146,10 @@ tag_list() {
             color="${COLOR_GREEN}${COLOR_BOLD}"
             mark="➜"
         fi
+        local display_subj="$t_subj"
+        [[ -z "$display_subj" ]] && display_subj="Aucune annotation"
         printf "  ${mark} %b%-20s%b ${COLOR_BLUE}%-20s${COLOR_RESET} ${COLOR_GRAY}%s${COLOR_RESET}\n" \
-            "$color" "$t_name" "${COLOR_RESET}" "$t_date" "${t_subj:-Pas d'annotation}"
+            "$color" "$t_name" "${COLOR_RESET}" "$t_date" "$display_subj"
     done <<< "$raw_tags"
 
     if [[ "$total_count" -gt 15 ]]; then
@@ -145,11 +157,11 @@ tag_list() {
     fi
 
     echo ""
-    echo -e "  ${COLOR_GRAY}Astuce : Proposez le prochain tag avec :${COLOR_RESET} ${COLOR_CYAN}ship tag next${COLOR_RESET}"
+    echo -e "  ${COLOR_GRAY}Astuce : Proposez le prochain tag avec :${COLOR_RESET} ${COLOR_CYAN}ship tag suggest${COLOR_RESET}"
 }
 
 tag_suggest_and_create() {
-    ui_title "Reconnaissance & Suggestion Automatique de Tags"
+    ui_title "Reconnaissance et Suggestion Automatique de Tags"
 
     if ! git_is_repo; then
         ui_error "Vous devez être dans un dépôt Git."
@@ -164,7 +176,9 @@ tag_suggest_and_create() {
     local commits_raw
     commits_raw="$(git_commits_since_tag "$last_tag")"
     local commit_count=0
-    [[ -n "$commits_raw" ]] && commit_count="$(echo "$commits_raw" | wc -l | tr -d ' ')"
+    if [[ -n "$commits_raw" ]]; then
+        commit_count="$(echo "$commits_raw" | wc -l | tr -d ' ')"
+    fi
 
     if [[ "$commit_count" -eq 0 && -n "$last_tag" ]]; then
         ui_warn "Aucun nouveau commit détecté depuis le tag '${last_tag}'."
@@ -178,55 +192,64 @@ tag_suggest_and_create() {
     local_calc="$(compute_next_semver "$last_tag" "$scheme" "$commits_raw")"
     local suggested_tag="${local_calc%|*}"
     local bump_type="${local_calc#*|}"
-    local annotation="Release ${suggested_tag} (${bump_type})"
+    local annotation="Release ${suggested_tag} - ${bump_type}"
     local alt_tag=""
 
     # 2. Consultation de l'IA (si disponible)
     ui_spinner_start "Analyse des modifications et formulation du tag optimal..."
     local ai_res
-    ai_res="$(ai_suggest_next_tags "$last_tag" "$scheme" "$commits_raw")"
+    ai_res="$(ai_suggest_next_tags "$last_tag" "$scheme" "$commits_raw" || true)"
     ui_spinner_stop 0 ""
 
+    local re_valid_tag='^v?[0-9]+\.[0-9]+'
     if [[ -n "$ai_res" ]]; then
         local ai_tag ai_ann ai_alt
-        ai_tag="$(echo "$ai_res" | sed -n '1p' | tr -d ' ')"
+        ai_tag="$(echo "$ai_res" | sed -n '1p')"
         ai_ann="$(echo "$ai_res" | sed -n '2p')"
-        ai_alt="$(echo "$ai_res" | sed -n '3p' | tr -d ' ')"
+        ai_alt="$(echo "$ai_res" | sed -n '3p')"
 
-        [[ -n "$ai_tag" && "$ai_tag" =~ ^v?[0-9] ]] && suggested_tag="$ai_tag"
-        [[ -n "$ai_ann" ]] && annotation="$ai_ann"
-        [[ -n "$ai_alt" && "$ai_alt" =~ ^v?[0-9] ]] && alt_tag="$ai_alt"
+        # Nettoyage par substitution Bash pure (sans tr ni quotes imbriqués)
+        local clean_tag="${ai_tag//[^a-zA-Z0-9._-]/}"
+        if [[ -n "$clean_tag" && "$clean_tag" =~ $re_valid_tag ]]; then
+            suggested_tag="$clean_tag"
+        fi
+
+        if [[ -n "$ai_ann" ]]; then
+            annotation="$ai_ann"
+        fi
+
+        local clean_alt="${ai_alt//[^a-zA-Z0-9._-]/}"
+        if [[ -n "$clean_alt" && "$clean_alt" =~ $re_valid_tag ]]; then
+            alt_tag="$clean_alt"
+        fi
     fi
 
     # Rendu propre dans le terminal
     tag_render_card "$last_tag" "$scheme" "$commit_count" "$suggested_tag" "$annotation"
 
     # Menu de choix
-    local actions=(
-        "Appliquer le tag suggéré [${suggested_tag}]"
-    )
+    local actions=()
+    actions+=("Appliquer le tag suggéré [${suggested_tag}]")
     if [[ -n "$alt_tag" && "$alt_tag" != "$suggested_tag" ]]; then
         actions+=("Appliquer le tag alternatif [${alt_tag}]")
     fi
-    actions+=(
-        "Saisir manuellement le nom du tag"
-        "Modifier uniquement l'annotation"
-        "Annuler"
-    )
+    actions+=("Saisir manuellement le nom du tag")
+    actions+=("Modifier uniquement l'annotation")
+    actions+=("Annuler")
 
     local choice
     choice="$(ui_menu_select "Comment souhaitez-vous procéder ?" "${actions[@]}")" || return 0
 
     local selected_action="${actions[$choice]}"
-    if [[ "$selected_action" =~ "Appliquer le tag suggéré" ]]; then
-        : # Garder suggested_tag
-    elif [[ "$selected_action" =~ "Appliquer le tag alternatif" ]]; then
+    if [[ "$selected_action" == *"Appliquer le tag suggéré"* ]]; then
+        : # Conserver suggested_tag
+    elif [[ "$selected_action" == *"Appliquer le tag alternatif"* ]]; then
         suggested_tag="$alt_tag"
-    elif [[ "$selected_action" =~ "Saisir manuellement" ]]; then
+    elif [[ "$selected_action" == *"Saisir manuellement"* ]]; then
         local custom_t
         custom_t="$(ui_prompt "Nom du tag personnalisé" "$suggested_tag")"
         [[ -n "$custom_t" ]] && suggested_tag="$custom_t"
-    elif [[ "$selected_action" =~ "Modifier uniquement" ]]; then
+    elif [[ "$selected_action" == *"Modifier uniquement"* ]]; then
         local custom_ann
         custom_ann="$(ui_prompt "Nouvelle annotation" "$annotation")"
         [[ -n "$custom_ann" ]] && annotation="$custom_ann"
@@ -240,7 +263,7 @@ tag_suggest_and_create() {
     if git tag -a "$suggested_tag" -m "$annotation" 2>/dev/null; then
         ui_spinner_stop 0 "Tag '${suggested_tag}' créé avec succès !"
     else
-        ui_spinner_stop 1 "Échec de création du tag."
+        ui_spinner_stop 1 "Échec de création du tag (il existe peut-être déjà)."
         return 1
     fi
 
@@ -273,7 +296,10 @@ tag_create_manual() {
         last_tag="$(git_get_latest_tag)"
         tag_name="$(ui_prompt "Nom du tag à créer" "$last_tag")"
     fi
-    [[ -z "$tag_name" ]] && { ui_error "Nom de tag requis."; return 1; }
+    if [[ -z "$tag_name" ]]; then
+        ui_error "Nom de tag requis."
+        return 1
+    fi
 
     local annotation
     annotation="$(ui_prompt "Message d'annotation du tag" "Release ${tag_name}")"
@@ -309,11 +335,11 @@ tag_push() {
     if [[ -z "$tag_name" ]]; then
         local latest_tag
         latest_tag="$(git_get_latest_tag)"
-        local options=(
-            "Pousser le dernier tag [${latest_tag}]"
-            "Pousser TOUS les tags locaux (--tags)"
-            "Saisir un nom de tag spécifique"
-        )
+        local options=()
+        options+=("Pousser le dernier tag [${latest_tag}]")
+        options+=("Pousser TOUS les tags locaux [--tags]")
+        options+=("Saisir un nom de tag spécifique")
+
         local choice
         choice="$(ui_menu_select "Que souhaitez-vous pousser vers ${remote_name} ?" "${options[@]}")" || return 0
         case "$choice" in
@@ -328,7 +354,10 @@ tag_push() {
         esac
     fi
 
-    [[ -z "$tag_name" ]] && { ui_error "Nom de tag requis."; return 1; }
+    if [[ -z "$tag_name" ]]; then
+        ui_error "Nom de tag requis."
+        return 1
+    fi
 
     ui_spinner_start "Envoi du tag '${tag_name}' vers ${remote_name}..."
     if git push "$remote_name" "$tag_name" >/dev/null 2>&1; then
@@ -352,7 +381,7 @@ tag_delete() {
         tags_raw="$(git_get_tags_list 10)"
         local options=()
         while IFS='|' read -r t_n t_d t_s; do
-            [[ -n "$t_n" ]] && options+=("${t_n} (${t_d})")
+            [[ -n "$t_n" ]] && options+=("${t_n} - ${t_d}")
         done <<< "$tags_raw"
 
         if [[ ${#options[@]} -eq 0 ]]; then
@@ -413,4 +442,3 @@ cmd_tag() {
             ;;
     esac
 }
-
