@@ -36,7 +36,7 @@
 * **`ship branch`** : Sélecteur et création interactive de branches Git.
 * **`ship clean`** : Suppression automatique des branches locales déjà fusionnées.
 * **`ship watch`** : Surveillance continue en arrière-plan des modifications avec mise à jour en direct du journal `.ship_changes.log`.
-* **`ship config`** : Gestion des réglages IA (fournisseur Google Antigravity/Gemini/OpenAI/Groq/Ollama/Custom, clé API, modèle).
+* **`ship config`** : Gestion des réglages IA (fournisseur Google Antigravity/Gemini/OpenAI/Groq/Ollama/Custom, clé API, modèle, timeout de réflexion configurable avec 90s par défaut).
 * **`ship global`** : Installation permanente et universelle dans votre `PATH`.
 * **`ship help [cmd]`** : Aide détaillée avec description des rôles et exemples concrets.
 

@@ -145,6 +145,18 @@ ai_get_endpoint() {
     echo "${defaults%|*}"
 }
 
+ai_get_timeout() {
+    local timeout_val="${AI_TIMEOUT:-}"
+    if [[ -z "$timeout_val" ]]; then
+        timeout_val="$(config_get "AI_TIMEOUT")"
+    fi
+    # Valeur par défaut : 90 secondes (1 min 30 s)
+    if [[ -z "$timeout_val" || ! "$timeout_val" =~ ^[0-9]+$ || "$timeout_val" -le 0 ]]; then
+        timeout_val=90
+    fi
+    echo "$timeout_val"
+}
+
 ai_build_payload() {
     local model="$1"
     local prompt="$2"
@@ -281,10 +293,12 @@ Consignes strictes :
 - Aucun texte explicatif ni markdown."
 
     local output=""
+    local timeout_sec
+    timeout_sec="$(ai_get_timeout)"
     if command -v timeout &>/dev/null; then
-        output=$(timeout 25 "$agy_bin" --model "$model" -p "$prompt" 2>/dev/null || true)
+        output=$(timeout "$timeout_sec" "$agy_bin" --disable-slash-commands --model "$model" -p "$prompt" 2>/dev/null | tr -d '\r' || true)
     else
-        output=$("$agy_bin" --model "$model" -p "$prompt" 2>/dev/null || true)
+        output=$("$agy_bin" --disable-slash-commands --model "$model" -p "$prompt" 2>/dev/null | tr -d '\r' || true)
     fi
     echo "$output"
 }
@@ -451,10 +465,12 @@ ai_generate_text() {
 Consigne utilisateur :
 ${user_prompt}"
             local res=""
+            local timeout_sec
+            timeout_sec="$(ai_get_timeout)"
             if command -v timeout &>/dev/null; then
-                res="$(timeout 35 "$agy_bin" --model "$model" -p "$full_prompt" 2>/dev/null || true)"
+                res="$(timeout "$timeout_sec" "$agy_bin" --disable-slash-commands --model "$model" -p "$full_prompt" 2>/dev/null | tr -d '\r' || true)"
             else
-                res="$("$agy_bin" --model "$model" -p "$full_prompt" 2>/dev/null || true)"
+                res="$("$agy_bin" --disable-slash-commands --model "$model" -p "$full_prompt" 2>/dev/null | tr -d '\r' || true)"
             fi
             if [[ -n "$res" ]]; then
                 echo "$res" | sed '/<think>/,/<\/think>/d'

@@ -217,9 +217,10 @@ show_specific_help() {
             ui_title "Aide : ship config"
             echo -e "  ${COLOR_BOLD}Rôle :${COLOR_RESET} Gère les paramètres persistants de ship (~/.config/ship/config)."
             echo -e "  ${COLOR_BOLD}Sous-commandes :${COLOR_RESET}"
-            echo -e "    ship config ai        # Configure le fournisseur d'IA (Antigravity, Gemini, OpenAI, etc.), la clé et le modèle"
-            echo -e "    ship config show      # Affiche les valeurs actives"
-            echo -e "    ship config unset-ai  # Supprime la clé et force le moteur local"
+            echo -e "    ship config ai         # Configure le fournisseur d'IA (Antigravity, Gemini, OpenAI, etc.), le modèle et le timeout"
+            echo -e "    ship config timeout 90 # Définit le délai de réflexion max en secondes (défaut: 90s = 1min30)"
+            echo -e "    ship config show       # Affiche les valeurs actives"
+            echo -e "    ship config unset-ai   # Supprime la clé et force le moteur local"
             ;;
         *)
             ui_error "Commande inconnue : '$target'"

@@ -25,14 +25,19 @@ cmd_config() {
             current_model="$(ai_get_model)"
             local current_endpoint
             current_endpoint="$(ai_get_endpoint)"
+            local current_timeout
+            current_timeout="$(ai_get_timeout)"
 
             if [[ -n "$current_key" ]]; then
                 local masked_key="${current_key:0:7}...${current_key: -4}"
                 ui_info "Fournisseur actuel : ${COLOR_BOLD}${current_provider}${COLOR_RESET}"
                 ui_info "Clé actuelle       : ${masked_key}"
                 ui_info "Modèle actuel      : ${current_model}"
+                ui_info "Timeout actuel     : ${current_timeout}s"
             else
-                ui_info "Aucune clé enregistrée (mode règles locales actif)."
+                ui_info "Fournisseur actuel : ${COLOR_BOLD}${current_provider}${COLOR_RESET}"
+                ui_info "Modèle actuel      : ${current_model}"
+                ui_info "Timeout actuel     : ${current_timeout}s"
             fi
             echo ""
 
@@ -117,10 +122,20 @@ cmd_config() {
             fi
             new_model="$(ui_prompt "Modèle IA à utiliser" "$suggest_model")"
 
+            local current_timeout
+            current_timeout="$(config_get "AI_TIMEOUT" "90")"
+            local new_timeout
+            new_timeout="$(ui_prompt "Temps de réflexion max en secondes" "$current_timeout")"
+            if ! [[ "$new_timeout" =~ ^[0-9]+$ ]] || [[ "$new_timeout" -le 0 ]]; then
+                ui_warning "Valeur invalide, conservation de 90s."
+                new_timeout="90"
+            fi
+
             config_set "AI_PROVIDER" "$selected_provider"
             config_set "AI_ENDPOINT" "$new_endpoint"
             config_set "AI_MODEL" "$new_model"
             config_set "AI_API_KEY" "$new_key"
+            config_set "AI_TIMEOUT" "$new_timeout"
             # Synchronisation pour rétrocompatibilité
             config_set "OPENAI_API_KEY" "$new_key"
             config_set "OPENAI_MODEL" "$new_model"
@@ -131,6 +146,7 @@ cmd_config() {
             ui_info "Fournisseur : ${selected_provider}"
             ui_info "Modèle      : ${new_model}"
             ui_info "Endpoint    : ${new_endpoint}"
+            ui_info "Timeout     : ${new_timeout}s"
             ;;
         show)
             ui_title "Paramètres actuels de ship"
@@ -142,6 +158,8 @@ cmd_config() {
             model="$(ai_get_model)"
             local endpoint
             endpoint="$(ai_get_endpoint)"
+            local timeout_val
+            timeout_val="$(ai_get_timeout)"
 
             echo -e "  ${COLOR_BOLD}AI_PROVIDER    :${COLOR_RESET} ${provider}"
             if [[ "$provider" == "antigravity" ]]; then
@@ -155,6 +173,7 @@ cmd_config() {
             fi
             echo -e "  ${COLOR_BOLD}AI_MODEL       :${COLOR_RESET} ${model}"
             echo -e "  ${COLOR_BOLD}AI_ENDPOINT    :${COLOR_RESET} ${endpoint}"
+            echo -e "  ${COLOR_BOLD}AI_TIMEOUT     :${COLOR_RESET} ${timeout_val}s (délai de réflexion max)"
             echo -e "  ${COLOR_BOLD}Fichier config :${COLOR_RESET} $(config_path)"
             ;;
         unset-ai)
@@ -164,14 +183,30 @@ cmd_config() {
             config_unset "AI_ENDPOINT"
             config_unset "OPENAI_API_KEY"
             config_unset "OPENAI_MODEL"
+            config_unset "AI_TIMEOUT"
             ui_success "Configuration IA réinitialisée. Le mode local par règles est désormais actif."
+            ;;
+        timeout)
+            local new_timeout="${2:-}"
+            if [[ -z "$new_timeout" ]]; then
+                local current_timeout
+                current_timeout="$(ai_get_timeout)"
+                new_timeout="$(ui_prompt "Délai de réflexion max en secondes" "$current_timeout")"
+            fi
+            if ! [[ "$new_timeout" =~ ^[0-9]+$ ]] || [[ "$new_timeout" -le 0 ]]; then
+                ui_error "Délai invalide : '$new_timeout'. Doit être un entier positif (ex: 90)."
+                return 1
+            fi
+            config_set "AI_TIMEOUT" "$new_timeout"
+            ui_success "Délai de réflexion IA défini à : ${new_timeout}s"
             ;;
         *)
             ui_title "Menu de configuration ship"
             echo "Commandes disponibles :"
-            echo "  ship config ai        -> Configurer le fournisseur (Gemini, OpenAI, etc.), la clé et le modèle"
-            echo "  ship config show      -> Afficher la configuration active"
-            echo "  ship config unset-ai  -> Supprimer la clé et forcer le mode local"
+            echo "  ship config ai         -> Configurer le fournisseur (Antigravity, Gemini, OpenAI...), la clé, le modèle et le timeout"
+            echo "  ship config timeout 90 -> Définir directement le délai de réflexion IA en secondes"
+            echo "  ship config show       -> Afficher la configuration active"
+            echo "  ship config unset-ai   -> Supprimer la clé et forcer le mode local"
             ;;
     esac
 }
